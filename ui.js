@@ -1,4 +1,22 @@
 document.getElementById('current-year').textContent=new Date().getFullYear()
+for(const button of document.querySelectorAll('.code-bar button')){
+  button.onclick=async()=>{
+    button.disabled=true
+    const code=button.closest('.snippet').querySelector('code')
+    try{
+      await navigator.clipboard.writeText(code.textContent)
+      button.textContent='已复制'
+    }catch{
+      const range=document.createRange()
+      range.selectNodeContents(code)
+      const selection=getSelection()
+      selection.removeAllRanges()
+      selection.addRange(range)
+      button.textContent='已选中，请手动复制'
+    }
+    setTimeout(()=>{button.textContent='复制代码';button.disabled=false},1800)
+  }
+}
 const dialog=document.querySelector('dialog'),input=dialog.querySelector('input')
 function show(){input.value="";renderSearch();dialog.showModal();input.focus()}
 document.querySelector('#search').onclick=show

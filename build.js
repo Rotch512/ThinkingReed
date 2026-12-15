@@ -198,8 +198,9 @@ ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+director
   if(site.about) page('about.html','About','<article><p>'+e(site.about)+'</p></article>')
   for(const p of posts) page(p.url,label(p),article(p),p.toc)
   fs.mkdirSync(out,{recursive:true})
-  if(!preview && /^[0-9a-f]{40}$/.test(process.env.CF_PAGES_COMMIT_SHA||''))
-    fs.writeFileSync(out+'/version.txt',process.env.CF_PAGES_COMMIT_SHA)
+  const revision=process.env.WORKERS_CI_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA
+  if(!preview && /^[0-9a-f]{40}$/.test(revision||''))
+    fs.writeFileSync(out+'/version.txt',revision)
   fs.writeFileSync(out+'/search.js','const searchIndex='+JSON.stringify(search))
   for(const f of ['fonts','katex.min.css']){
     if(!fs.existsSync(out+'/'+f)) fs.cpSync('node_modules/katex/dist/'+f,out+'/'+f,{recursive:true})
