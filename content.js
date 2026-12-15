@@ -3,6 +3,19 @@ const path = require('path')
 const crypto = require('crypto')
 const yaml = require('yaml')
 const math = require('markdown-it-texmath')
+const hljs = require('highlight.js')
+hljs.registerLanguage('pseudocode',h=>({
+  name:'Pseudocode',case_insensitive:true,
+  keywords:'input output init initialize begin end if then else elseif for each from to do while repeat until break continue return function procedure algorithm and or not in true false',
+  contains:[h.HASH_COMMENT_MODE,h.C_LINE_COMMENT_MODE,h.QUOTE_STRING_MODE,h.NUMBER_MODE]
+}))
+hljs.registerLanguage('shell-script',h=>{
+  const bash=require('highlight.js/lib/languages/bash')(h)
+  bash.aliases=[]
+  bash.contains.push({scope:'title',match:/^[ \t]*[\w./-]+(?=[ \t]+[^:\n]|$)/m},
+    {scope:'attr',match:/\B--?[a-zA-Z][\w-]*/})
+  return bash
+})
 const md = require('markdown-it')().use(math, {
   engine: require('katex'), delimiters: 'dollars', katexOptions: {strict:false}
 })
@@ -10,6 +23,17 @@ const md = require('markdown-it')().use(math, {
 md.block.ruler.at('math_block', math.block(math.rules.dollars.block.find(r=>r.name==='math_block')),
   {alt:['paragraph','reference','blockquote','list']})
 
+md.renderer.rules.fence=md.renderer.rules.code_block=(tokens,i)=>{
+  const {info,content}=tokens[i]
+  const lang=info.trim().split(/\s+/)[0]
+  const escape=md.utils.escapeHtml
+  const known=lang && hljs.getLanguage(lang)?.name
+  const language=/^(bash|sh)$/i.test(lang)?'shell-script':lang
+  const html=known?hljs.highlight(content,{language,ignoreIllegals:true}).value:escape(content)
+  const count=content.replace(/\n$/,'').split('\n').length
+  const numbers=Array.from({length:count},(_,n)=>n+1).join('\n')
+  return `<div class="snippet"><div class="code-bar"><span>${escape(known||lang||'纯文本')}</span><button type="button" aria-live="polite">复制代码</button></div><pre><span class="line-nos" aria-hidden="true">${numbers}</span><code class="hljs">${html}</code></pre></div>\n`
+}
 const kinds={
   definition:'定义',theorem:'定理',proposition:'命题',lemma:'引理',corollary:'推论',
   proof:'证明',example:'例题',remark:'注记',algorithm:'算法'
