@@ -49,9 +49,10 @@ function serve(req,res){
     return res.end('请检查配置并刷新页面\n'+error)
   }
   if(!/^(?:fonts\/)?[\w.-]+$/.test(name)||!fs.statSync('.preview/'+name,{throwIfNoEntry:false})?.isFile()){
-    res.writeHead(404);return res.end()
+    res.writeHead(404,{'Content-Type':'text/html; charset=utf-8'})
+    return res.end(fs.existsSync('.preview/404.html')?fs.readFileSync('.preview/404.html'):'404')
   }
-  res.setHeader('Content-Type',types[path.extname(name)]||'application/octet-stream')
+  res.setHeader('Content-Type',types[path.extname(name)]||({'.xml':'application/xml; charset=utf-8','.txt':'text/plain; charset=utf-8'}[path.extname(name)])||'application/octet-stream')
   if(name.endsWith('.html')){
     const script=`<script>setInterval(async()=>{try{if(await (await fetch('/revision')).text()!=='${revision}')location.reload()}catch{}},1000)</script>`
     return res.end(fs.readFileSync('.preview/'+name,'utf8').replace('</nav>', '<a href="/manage" target="_blank">'+require('./icons')('manage')+'管理</a></nav>').replace('</body>',script+'</body>'))

@@ -226,14 +226,14 @@ function discard(){return !dirty||confirm('放弃未保存的更改？')}
 window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
 function edit(p=null){
  form.reset();current=p;dirty=false;fileText='';uploads.clear();coverUpload=null
- $('md').querySelector('span').textContent='选择 Markdown'
- $('src').querySelector('span').textContent='选择 src 文件夹'
+ $('md').querySelector('span').textContent=p?'替换 Markdown 正文':'选择 Markdown'
+ $('src').querySelector('span').textContent=p?'更新配图（同名替换）':'选择 src 文件夹'
  $('mode').textContent=p?'编辑文章':'导入文章'
- $('source').hidden=!!p;$('remove').hidden=$('preview').hidden=!p
+ $('remove').hidden=$('preview').hidden=!p
  $('dateNote').hidden=true
  $('preview').href=p?.url||''
  $('pid').value=p?.id||'';$('pid').readOnly=!!p
- $('save').textContent=p?'保存配置':'导入并保存'
+ $('save').textContent=p?'保存更改':'导入并保存'
  const cfg=p?.cfg||{author:$('author').dataset.default,license:$('license').dataset.default,coverFocus:'center'}
  covers(cfg.cover)
  for(const k of keys)$(k).value=cfg[k]||''
@@ -279,7 +279,7 @@ function preview(){
 function covers(rel){
  const input=$('cover')
  input.replaceChildren(new Option('全站默认封面',''))
- for(const f of current?.files||uploads.keys())input.add(new Option(f,f))
+ for(const f of new Set([...(current?.files||[]),...uploads.keys()]))input.add(new Option(f,f))
  if(coverUpload)input.add(new Option(coverUpload.file.name,coverUpload.rel))
  input.value=rel||'';if(input.selectedIndex<0)input.selectedIndex=0
  preview()
@@ -291,12 +291,15 @@ async function choose(kind,entries){
  if(kind==='md'){
    const file=entries[0].file
    if(!/\.(md|markdown)$/i.test(file.name))throw Error('请选择 Markdown 文件')
-   const text=await file.text()
-   const cfg=await api('inspect',{text})
-   if(current||tab!=='articles')return
+   const target=current,text=await file.text()
+   if(!text.trim())throw Error('请选择非空 Markdown 文件')
+   const cfg=target?null:await api('inspect',{text})
+   if(current!==target||tab!=='articles')return
    fileText=text
-   for(const k of ['title','created','updated','author'])$(k).value=cfg[k]||(k==='author'?$('author').dataset.default:'')
-   dates();$('dateNote').hidden=!cfg.estimated
+   if(cfg){
+     for(const k of ['title','created','updated','author'])$(k).value=cfg[k]||(k==='author'?$('author').dataset.default:'')
+     dates();$('dateNote').hidden=!cfg.estimated
+   }
    $('md').querySelector('span').textContent=file.name
  }else if(kind==='src'){
    const found=entries.filter(x=>image.test(x.file.name))

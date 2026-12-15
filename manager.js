@@ -86,7 +86,8 @@ function catalog(){
     group(list,column).forEach((p,i)=>p.cfg.order=i+1)
   }
   for(const p of list){
-    p.version=writeConfig(path.join('papers',p.id),p.cfg)
+    const dir=path.join('papers',p.id)
+    p.version=hash(writeConfig(dir,p.cfg)+read(path.join(dir,'main.md')))
   }
   return list
 }
@@ -159,29 +160,53 @@ function save(data,uploads=[]){
   const files=current?images(path.join(dir,'src')):[]
   const cfg=normalize({...data.cfg,title:data.cfg.title||(!current?titleOf(data.text):''),created:data.cfg.created||(!current?today():'')},path.join(dir,'main.md'))
   cfg.order=cfg.column&&current?.cfg.column===cfg.column?current.cfg.order:next(list,cfg.column)
-  const additions=[]
+  const additions=[],seen=new Set()
   for(const [i,buffer] of uploads.entries()){
     const rel=uploadPath(data.paths[i])
-    if(current&&(!/^src\/cover-[a-f0-9-]+\.\w+$/i.test(rel)||rel!==cfg.cover)) throw Error('封面文件不匹配')
-    if(files.some(f=>f.toLowerCase()===rel.toLowerCase()))throw Error('图片重名：'+rel)
-    files.push(rel);additions.push([rel,buffer])
+    const key=rel.toLowerCase(),existing=files.find(f=>f.toLowerCase()===key)
+    if(seen.has(key)||existing&&existing!==rel)throw Error('图片重名或大小写不一致：'+rel)
+    seen.add(key)
+    if(!existing)files.push(rel)
+    additions.push([rel,buffer])
   }
   if(cfg.cover&&!files.includes(cfg.cover))throw Error('请选择有效封面')
-  const text=current?'':rewrite(cleanMarkdown(data.text),files)
+  const replace=!current||!!data.text
+  const text=replace?rewrite(cleanMarkdown(data.text),files):''
+  if(replace&&!text.trim())throw Error('正文不能为空')
   const target=current?dir:fs.mkdtempSync('.staging-')
+  const undo=[]
+  function put(file,bytes){
+    if(fs.lstatSync(file,{throwIfNoEntry:false})?.isSymbolicLink())throw Error('不支持链接文件')
+    const original=fs.existsSync(file)?fs.readFileSync(file):null
+    const tmp=file+'.'+crypto.randomUUID()+'.tmp'
+    try{
+      fs.writeFileSync(tmp,bytes,{flag:'wx'})
+      fs.renameSync(tmp,file)
+    }finally{if(fs.existsSync(tmp))fs.unlinkSync(tmp)}
+    undo.push(()=>original===null?fs.unlinkSync(file):fs.writeFileSync(file,original))
+  }
   try{
     const src=path.join(target,'src')
     if(fs.lstatSync(src,{throwIfNoEntry:false})?.isSymbolicLink())throw Error('资源目录不能是链接')
     fs.mkdirSync(src,{recursive:true})
     for(const [rel,buffer] of additions){
       const out=path.join(target,rel)
-      fs.mkdirSync(path.dirname(out),{recursive:true})
-      fs.writeFileSync(out,buffer,{flag:'wx'})
+      let parent=src
+      for(const segment of rel.split('/').slice(1,-1)){
+        parent=path.join(parent,segment)
+        if(fs.lstatSync(parent,{throwIfNoEntry:false})?.isSymbolicLink())throw Error('资源目录不能是链接')
+        if(!fs.existsSync(parent))fs.mkdirSync(parent)
+      }
+      put(out,buffer)
     }
-    if(!current)fs.writeFileSync(path.join(target,'main.md'),text)
+    if(replace)put(path.join(target,'main.md'),text)
     writeConfig(target,cfg)
     if(!current)fs.renameSync(target,dir)
-  }catch(e){if(!current)fs.rmSync(target,{recursive:true,force:true});throw e}
+  }catch(e){
+    if(current)for(const restore of undo.reverse())restore()
+    else fs.rmSync(target,{recursive:true,force:true})
+    throw e
+  }
   return id
 }
 function today(){return new Intl.DateTimeFormat('sv-SE').format(new Date())}

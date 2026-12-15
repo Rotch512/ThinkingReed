@@ -99,6 +99,25 @@ article ol,article ul{padding-left:22px}
 header{gap:16px}
 #search{flex:none}
 article img{max-width:100%;height:auto}
+article img[role=button]{cursor:zoom-in}
+html:has(.viewer[open]){overflow:hidden}
+.viewer{width:100%;height:100%;max-width:none;max-height:none;overflow:hidden;padding:0;border:0;background:transparent}
+.viewer::backdrop{background:#0a1016eb}
+.viewer[open]{display:grid;place-items:center;padding-bottom:72px}
+.viewer img{max-width:96vw;max-height:calc(100dvh - 90px);user-select:none;touch-action:none}
+.viewer footer{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;padding:4px;background:var(--bg);border-radius:30px;box-shadow:0 3px 15px #0003}
+.viewer button{padding:0 14px;height:42px;white-space:nowrap}
+.viewer button:disabled{opacity:.4;cursor:default}
+.adjacent{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px;margin-bottom:24px}
+.adjacent a{color:var(--fg);line-height:1.6}
+.adjacent small{display:block;margin-bottom:5px}
+.adjacent a:hover{color:var(--accent)}
+.adjacent a[rel=next]{grid-column:2;text-align:right}
+.missing{padding-top:9vh}
+.missing h2{font:600 clamp(26px,4vw,44px) SimSun,serif}
+.missing p{color:var(--mut)}
+.missing a{display:inline-flex;align-items:center;gap:8px;color:var(--accent);margin:16px 24px 0 0}
+@media(max-width:560px){.adjacent{display:flex;flex-direction:column}.adjacent a[rel=next]{text-align:left}}
 .snippet{margin:1.4em 0;max-width:100%;border:1px solid var(--line);border-radius:9px;background:color-mix(in srgb,var(--soft) 58%,var(--bg));color:var(--fg)}
 .code-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 15px;background:var(--soft);border-radius:8px 8px 0 0;color:var(--mut);font:13px/1.8 Arial,sans-serif}
 .code-bar button{flex:none;color:var(--accent)}
