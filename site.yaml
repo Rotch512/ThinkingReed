@@ -1,0 +1,29 @@
+name: Thinking Reed
+url: https://thinking-reed.pages.dev
+accentLetter: R
+author: Rotch
+license: "BY-NC-SA-NOCLAUDE-1.0"
+home:
+  title: Rotch’s Marginalia
+  profile:
+    name: Zhou Jiatai
+    avatar: default # default 为默认头像，留空隐藏，也可填本地图片路径
+    role: 本科生
+    institution: 武汉大学 数学与统计学院
+    interests: [多源遥感融合, 低空经济, 深度学习]
+    bio: 暂无
+    motto: 千里之行，始于足下
+    github: https://github.com/Rotch512
+    email: jiataizhou@whu.edu.cn
+  recent: 3
+  columns: 3
+
+search:
+  recentColumns: 3
+  recentPosts: 5
+  matches: 5
+pagination:
+  articles: 10
+  columnPosts: 10
+  columns: 6
+copyrightStart: 2025
