@@ -4,6 +4,9 @@
 !/.gitattributes
 !/brand.js
 !/build.js
+!/web.js
+!/LICENSE
+!/wrangler.jsonc
 !/content.js
 !/icons.js
 !/manager.js

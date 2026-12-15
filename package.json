@@ -1,8 +1,7 @@
 {
   "name": "blog",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "description": "Thinking Reed static blog and local Markdown manager",
   "scripts": {
     "start": "node server.js",
     "build": "node build.js",
@@ -10,9 +9,10 @@
     "manage": "node manager.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Rotch",
   "license": "SEE LICENSE IN LICENSE",
   "dependencies": {
+    "@napi-rs/image": "^1.16.1",
     "busboy": "^1.6.0",
     "highlight.js": "11.11.1",
     "katex": "^0.16.47",

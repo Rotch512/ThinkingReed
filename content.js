@@ -16,9 +16,17 @@ hljs.registerLanguage('shell-script',h=>{
     {scope:'attr',match:/\B--?[a-zA-Z][\w-]*/})
   return bash
 })
+const mathOptions={strict:false}
 const md = require('markdown-it')().use(math, {
-  engine: require('katex'), delimiters: 'dollars', katexOptions: {strict:false}
+  engine: require('katex'), delimiters: 'dollars', katexOptions: mathOptions
 })
+md.renderer.rules.image=(function(render){
+  return (tokens,i,...args)=>{
+    tokens[i].attrSet('loading','lazy')
+    tokens[i].attrSet('decoding','async')
+    return render(tokens,i,...args)
+  }
+})(md.renderer.rules.image)
 // Allow display math immediately after a paragraph, without rewriting fenced code.
 md.block.ruler.at('math_block', math.block(math.rules.dollars.block.find(r=>r.name==='math_block')),
   {alt:['paragraph','reference','blockquote','list']})
@@ -124,11 +132,15 @@ function paper(folder, assets, preview) {
 }
 function scan(preview=false){
   const assets=new Map()
+  const site=config('site.yaml')
   fs.mkdirSync('papers',{recursive:true})
   const posts=fs.readdirSync('papers',{withFileTypes:true}).filter(d=>d.isDirectory())
-    .map(d=>paper(d.name,assets,preview)).filter(Boolean)
+    .map(d=>{
+      mathOptions.macros={...site.mathMacros}
+      return paper(d.name,assets,preview)
+    }).filter(Boolean)
     .sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'zh'))
-  return {posts,assets,site:config('site.yaml')}
+  return {posts,assets,site}
 }
 module.exports={scan,escape:s=>md.utils.escapeHtml(String(s??''))}
 

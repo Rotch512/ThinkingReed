@@ -77,6 +77,66 @@ window.addEventListener('storage',e=>{
   if(e.key==='theme')document.documentElement.dataset.theme=e.newValue||'light'
 })
 const article=document.querySelector('article')
+if(article?.querySelector('img')){
+  const viewer=document.createElement('dialog')
+  viewer.className='viewer'
+  viewer.setAttribute('aria-label','查看原图')
+  viewer.innerHTML='<img draggable="false" alt=""><footer><button aria-label="缩小">−</button><button aria-label="还原大小">100%</button><button aria-label="放大">＋</button><button aria-label="关闭图片">关闭</button></footer>'
+  document.body.append(viewer)
+  const picture=viewer.querySelector('img')
+  const [minus,reset,plus,close]=viewer.querySelectorAll('button')
+  let scale=1,x=0,y=0,drag=null
+  function zoom(value){
+    scale=Math.max(1,Math.min(8,value))
+    const limitX=Math.max(0,(picture.offsetWidth*scale-viewer.clientWidth)/2)
+    const limitY=Math.max(0,(picture.offsetHeight*scale-viewer.clientHeight+90)/2)
+    x=Math.max(-limitX,Math.min(limitX,x))
+    y=Math.max(-limitY,Math.min(limitY,y))
+    picture.style.transform='translate('+x+'px,'+y+'px) scale('+scale+')'
+    picture.style.cursor=scale>1?'grab':'zoom-in'
+    reset.textContent=Math.round(scale*100)+'%'
+    minus.disabled=scale<=1
+    plus.disabled=scale>=8
+  }
+  reset.onclick=()=>zoom(1)
+  minus.onclick=()=>zoom(scale/1.4)
+  plus.onclick=()=>zoom(scale*1.4)
+  close.onclick=()=>viewer.close()
+  viewer.onclick=e=>{if(e.target===viewer)viewer.close()}
+  viewer.onclose=()=>{drag=null;picture.removeAttribute('src')}
+  viewer.onwheel=e=>{e.preventDefault();zoom(scale*(e.deltaY<0?1.15:1/1.15))}
+  viewer.onkeydown=e=>{
+    if(e.key==='+'||e.key==='=')plus.click()
+    if(e.key==='-')minus.click()
+    if(e.key==='0')reset.click()
+  }
+  picture.onpointerdown=e=>{
+    if(!e.isPrimary)return
+    picture.setPointerCapture(e.pointerId)
+    drag={x:e.clientX-x,y:e.clientY-y}
+  }
+  picture.onpointermove=e=>{
+    if(!drag||!e.isPrimary)return
+    x=e.clientX-drag.x;y=e.clientY-drag.y
+    zoom(scale)
+  }
+  picture.onpointerup=e=>{if(e.isPrimary&&drag&&scale===1)zoom(2);drag=null}
+  picture.onpointercancel=()=>{drag=null}
+  for(const image of article.querySelectorAll('img')){
+    if(image.closest('a'))continue
+    image.tabIndex=0
+    image.setAttribute('role','button')
+    image.setAttribute('aria-label','放大图片 '+image.alt)
+    image.onclick=()=>{
+      x=y=0
+      picture.alt=image.alt
+      picture.src=image.dataset.full||image.src
+      viewer.showModal()
+      zoom(1)
+    }
+    image.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();image.click()}}
+  }
+}
 if(article){
   const displays=[...article.querySelectorAll('eqn > .katex-display')]
   const runs=[...article.querySelectorAll('eq .katex-html > .base')]

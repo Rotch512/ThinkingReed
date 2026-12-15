@@ -3,6 +3,17 @@ url: https://thinkingreed.rotch.workers.dev
 accentLetter: R
 author: Rotch
 license: "BY-NC-SA-NOCLAUDE-1.0"
+mathMacros:
+  '\rank': '\operatorname{rank}'
+  '\textbackslash': '\backslash'
+  '\argmax': '\operatorname*{arg\,max}'
+  '\argmin': '\operatorname*{arg\,min}'
+  '\diag': '\operatorname{diag}'
+  '\tr': '\operatorname{tr}'
+  '\Var': '\operatorname{Var}'
+  '\Cov': '\operatorname{Cov}'
+  '\R': '\mathbb{R}'
+  '\N': '\mathbb{N}'
 home:
   title: Rotch’s Marginalia
   profile:

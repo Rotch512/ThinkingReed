@@ -70,6 +70,10 @@ function columns(posts,page,settings={}){
   }
   const cards=[...groups].map(([name,list],i)=>{
     list.sort((a,b)=>a.order-b.order||a.date.localeCompare(b.date))
+    list.forEach((p,j)=>{
+      p.adjacent=[list[j-1],list[j+1]].map((neighbor,k)=>neighbor?
+        '<a rel="'+(k?'next':'prev')+'" href="'+neighbor.url+'"><small>'+(k?'下一篇 →':'← 上一篇')+'</small>'+e(neighbor.title)+'</a>':'').join('')
+    })
     const url=list[0].columnUrl
     const back=pageUrl('columns.html',Math.floor(i/perPage)+1)
     paginate(page,url,name,list,size(settings.columnPosts,10),part=>'<a class="back" href="'+back+'">← 全部专栏</a>'+rows(part))
@@ -94,6 +98,7 @@ function profile(p,assets){
   const affiliation=[p.institution,p.role].filter(Boolean).map(e).join(' · ')
   const interests=(p.interests||[]).filter(Boolean).map(e).join('、')
   const links=[
+    '<a href="/rss.xml">'+icon('rss')+'RSS</a>',
     /^https:\/\/github\.com\//i.test(p.github)?`<a href="${e(p.github)}">${icon('github')}GitHub</a>`:'',
     p.email?`<a href="mailto:${e(p.email)}">${icon('mail')}${e(p.email)}</a>`:''
   ].join('')
@@ -133,6 +138,7 @@ function article(p){
     <div class="meta">${info(p)}${p.updated?'<i></i>更新于 '+e(p.updated):''}</div>
     ${tagLinks(p.tags)}${p.body}
     ${copyright(p)}
+    ${p.adjacent?'<div class="adjacent">'+p.adjacent+'</div>':''}
     <a href="./">← 返回首页</a></article><a class="top" href="#" aria-label="回到顶部">↑</a>`
 }
 function directory(toc){
@@ -197,7 +203,11 @@ ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+director
   page('tags.html','标签',cloud.length?'<div class="post-tags tag-cloud">'+cloud.join('')+'</div>':'<p>暂无标签</p>',null,groups.size+' 个标签')
   if(site.about) page('about.html','About','<article><p>'+e(site.about)+'</p></article>')
   for(const p of posts) page(p.url,label(p),article(p),p.toc)
+  page('404.html','404','<section class="missing"><h2>找不到这个页面</h2><p>链接可能已失效，试试搜索文章或专栏。</p><a href="/">返回首页 '+icon('arrow')+'</a><a href="/archive.html">浏览文章</a></section>')
+  pages.set('404.html',pages.get('404.html').replace('<meta charset="utf-8">','<meta charset="utf-8"><base href="/">'))
   fs.mkdirSync(out,{recursive:true})
+  const web=require('./web')
+  web.metadata(out,site,posts,pages,brand,preview)
   const revision=process.env.WORKERS_CI_COMMIT_SHA||process.env.CF_PAGES_COMMIT_SHA
   if(!preview && /^[0-9a-f]{40}$/.test(revision||''))
     fs.writeFileSync(out+'/version.txt',revision)
@@ -206,6 +216,7 @@ ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+director
     if(!fs.existsSync(out+'/'+f)) fs.cpSync('node_modules/katex/dist/'+f,out+'/'+f,{recursive:true})
   }
   for(const f of ['cover.jpg','style.css','ui.js']) assets.set(f,f)
+  web.pictures(out,assets,pages)
   for(const [file,input] of assets) fs.copyFileSync(input,out+'/'+file)
   for(const [file,html] of pages) fs.writeFileSync(out+'/'+file,html)
   for(const file of fs.readdirSync(out)){
