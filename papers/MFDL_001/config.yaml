@@ -1,0 +1,19 @@
+title: "第一章 绪论"
+subtitle: ""
+author: "Rotch"
+
+created: "2026-12-16"
+published: ""
+updated: ""
+
+column: "深度学习的数学原理"
+order: 1
+tags: ["深度学习","数学","机器学习"]
+
+description: "本文介绍了《深度学习的数学原理》专栏的参考书籍，并对深度学习的基本概念及其发展历史作了简要梳理与介绍。"
+cover: "src/cover-8bee01dc-b3bc-49b3-a88f-5a37deab4dae.png"
+coverFocus: "center"
+license: "CC BY-NC-SA 4.0"
+
+draft: true
+pinned: false
