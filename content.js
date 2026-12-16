@@ -44,7 +44,7 @@ md.renderer.rules.fence=md.renderer.rules.code_block=(tokens,i)=>{
 }
 const kinds={
   definition:'定义',theorem:'定理',proposition:'命题',lemma:'引理',corollary:'推论',
-  proof:'证明',example:'例题',remark:'注记',algorithm:'算法'
+  proof:'证明',example:'示例',remark:'注记',algorithm:'算法'
 }
 for(const [kind,label] of Object.entries(kinds)){
   md.use(require('markdown-it-container'),kind,{
