@@ -77,6 +77,46 @@ window.addEventListener('storage',e=>{
   if(e.key==='theme')document.documentElement.dataset.theme=e.newValue||'light'
 })
 const article=document.querySelector('article')
+if(article && document.querySelector('main > .top')){
+  const home=document.createElement('a')
+  home.href='./'
+  home.className='home-toggle'
+  home.setAttribute('aria-label','返回首页')
+  home.append(document.querySelector('aside nav a svg').cloneNode(true))
+  document.body.append(home)
+
+  const picker=document.createElement('div')
+  picker.className='reading-size'
+  picker.setAttribute('role','group')
+  picker.setAttribute('aria-label','正文字号')
+  const sizes={small:'小',medium:'中',large:'大'}
+  function setSize(value){
+    const size=Object.hasOwn(sizes,value)?value:'medium'
+    document.body.dataset.readingSize=size
+    for(const button of picker.children)button.setAttribute('aria-pressed',String(button.value===size))
+    window.dispatchEvent(new Event('reading-resize'))
+  }
+  for(const [value,label] of Object.entries(sizes)){
+    const button=document.createElement('button')
+    button.type='button'
+    button.value=value
+    button.textContent=label
+    button.onclick=()=>{
+      setSize(value)
+      localStorage.setItem('readingSize',value)
+    }
+    picker.append(button)
+  }
+  const narrow=matchMedia('(max-width:860px)')
+  function placePicker(){
+    if(narrow.matches)document.querySelector('main > header').after(picker)
+    else document.querySelector('aside .theme').before(picker)
+  }
+  narrow.addEventListener('change',placePicker)
+  placePicker()
+  setSize(localStorage.getItem('readingSize'))
+  window.addEventListener('storage',e=>{if(e.key==='readingSize')setSize(e.newValue)})
+}
 if(article?.querySelector('img')){
   const viewer=document.createElement('dialog')
   viewer.className='viewer'
@@ -165,27 +205,76 @@ if(article){
   }).observe(article)
   document.fonts.ready.then(layoutMath)
   document.fonts.addEventListener('loadingdone',layoutMath)
+  window.addEventListener('reading-resize',layoutMath)
 }
 
 const links=[...document.querySelectorAll('aside .toc a')]
 if(links.length){
   const headings=links.map(a=>document.getElementById(a.hash.slice(1)))
-  let previous
+  const mobile=document.querySelector('details.mobile')
+  const list=mobile.querySelector('.toc')
+  const items=[...list.querySelectorAll('a')]
+  const toggle=document.createElement('button')
+  toggle.className='toc-toggle'
+  toggle.setAttribute('aria-label','打开文章目录')
+  toggle.setAttribute('aria-haspopup','dialog')
+  toggle.setAttribute('aria-controls','toc-sheet')
+  toggle.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h1m4 0h13M3 12h1m4 0h13M3 19h1m4 0h13"/></svg>'
+  const sheet=document.createElement('dialog')
+  sheet.id=sheet.className='toc-sheet'
+  sheet.setAttribute('aria-labelledby','toc-title')
+  sheet.innerHTML='<div class="sheet-head"><strong id="toc-title">文章目录</strong><button aria-label="关闭目录">×</button></div>'
+  const handle=sheet.firstElementChild
+  list.querySelector('strong').remove()
+  sheet.append(list)
+  mobile.remove()
+  document.body.append(toggle,sheet)
+  let previous=-1,startY=null
+  toggle.onclick=()=>{
+    mark()
+    sheet.showModal()
+    const item=items[previous]
+    list.scrollTop=item.offsetTop-list.offsetTop-(list.clientHeight-item.offsetHeight)/2
+  }
+  sheet.onclick=e=>{
+    if(e.target.closest('a,button')||e.clientY<sheet.getBoundingClientRect().top)sheet.close()
+  }
+  handle.onpointerdown=e=>{
+    if(!e.isPrimary||e.target.closest('button'))return
+    handle.setPointerCapture(e.pointerId)
+    startY=e.clientY
+  }
+  handle.onpointermove=e=>{
+    if(startY!==null&&e.isPrimary)sheet.style.transform='translateY('+Math.max(0,e.clientY-startY)+'px)'
+  }
+  function clearDrag(){startY=null;sheet.style.transform=''}
+  handle.onpointerup=e=>{
+    if(startY!==null&&e.clientY-startY>60)sheet.close()
+    clearDrag()
+  }
+  handle.onpointercancel=sheet.onclose=clearDrag
+  matchMedia('(max-width:860px)').addEventListener('change',()=>sheet.close())
   function mark(){
     let i=headings.findLastIndex(h=>h.getBoundingClientRect().top<=65)
-    if(window.scrollY+innerHeight>=document.documentElement.scrollHeight-2) i=links.length-1
-    const active=links[Math.max(0,i)]
-    if(active===previous) return
-    previous?.classList.remove('current')
-    active.classList.add('current')
+    if(scrollY>0&&scrollY+innerHeight>=document.documentElement.scrollHeight-2)i=links.length-1
+    i=Math.max(0,i)
+    if(i===previous)return
+    for(const group of [links,items]){
+      group[previous]?.classList.remove('current')
+      group[previous]?.removeAttribute('aria-current')
+      group[i].classList.add('current')
+      group[i].setAttribute('aria-current','location')
+    }
+    const active=links[i]
     if(active.parentElement.clientHeight){
       const rect=active.getBoundingClientRect(), box=active.parentElement.getBoundingClientRect()
       if(rect.top<box.top || rect.bottom>box.bottom) active.parentElement.scrollTop+=rect.top-box.top-box.height/3
     }
-    previous=active
+    previous=i
   }
   addEventListener('scroll',mark,{passive:true})
   addEventListener('load',mark)
+  addEventListener('reading-resize',mark)
   mark()
 }
 
