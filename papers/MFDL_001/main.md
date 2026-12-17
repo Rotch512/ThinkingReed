@@ -23,15 +23,15 @@
 
 ### 1.1.3 常用符号
 
-阅读本专栏，读者需要具备扎实的线性代数、微积分（矩阵微积分）、概率论、数理统计基础。更深层次地，需要对实分析（测度论）、随机分析等内容有一定了解。当然，知识壁垒并不能阻碍前进。本专栏会尽可能在各专业名词第一次出现时进行简要解释，供读者理解与进一步查阅。
+阅读本专栏，读者需要具备扎实的线性代数、微积分（矩阵微积分）、概率论、数理统计基础．更深层次地，需要对实分析（测度论）、随机分析等内容有一定了解．当然，知识壁垒并不能阻碍前进．本专栏会尽可能在各专业名词第一次出现时进行简要解释，供读者理解与进一步查阅．
 
-本专栏使用粗体小写字母表示向量（如 $\boldsymbol{x}, \boldsymbol{y}, \boldsymbol{z}$）；使用粗体大写字母表示矩阵（如 $\boldsymbol{A}, \boldsymbol{B}, \boldsymbol{C}$）；使用非粗体字母表示标量。此外，本专栏还有如下符号约定：
+本专栏使用粗体小写字母表示向量（如 $\boldsymbol{x}, \boldsymbol{y}, \boldsymbol{z}$）；使用粗体大写字母表示矩阵（如 $\boldsymbol{A}, \boldsymbol{B}, \boldsymbol{C}$）；使用非粗体字母表示标量．此外，本专栏还有如下符号约定：
 
 **常见参数**：
 
 - $\boldsymbol{\theta}$：可学习参数；
 - $\eta$：学习率；
-- $M$：给定数据集的样本数。
+- $M$：给定数据集的样本数．
 
 **数据**：
 
@@ -39,7 +39,7 @@
 - $(\boldsymbol{y}_m)_{m = 1}^{M}$：输出数据；
 - $\mathcal{D} = \{(\boldsymbol{x}_m, \boldsymbol{y}_m)\}_{m = 1}^{M}$：数据集；
 - $\mathcal{D}_{\text{train}}$：训练数据集；
-- $\mathcal{D}_{\text{test}}$：测试数据集。
+- $\mathcal{D}_{\text{test}}$：测试数据集．
 
 **空间**：
 
@@ -49,7 +49,7 @@
 - $\mathcal{Y}$：输出空间；
 - $\boldsymbol{\Theta}$：参数空间；
 - $L^{q}(\mathbb{R}^{d}), \space 1 \leq q < \infty$：满足 $\| f \|_q < \infty$ 的可测实值函数按几乎处处相等划分所得的等价类构成的空间；
-- $L^{\infty}(\mathbb{R}^{d})$：满足 $\| f \|_{\infty} < \infty$ 的可测实值函数按几乎处处相等划分所得的等价类构成的空间。
+- $L^{\infty}(\mathbb{R}^{d})$：满足 $\| f \|_{\infty} < \infty$ 的可测实值函数按几乎处处相等划分所得的等价类构成的空间．
 
 **范数**：
 
@@ -57,7 +57,7 @@
 - $\| f \|_{\infty} = \underset{\boldsymbol{x} \in \mathbb{R}^d}{\operatorname{ess \, sup}}  |f(\boldsymbol{x})|$：定义于 $\mathbb{R}^d$ 上的实值函数 $f$ 的 $L^{\infty}(\mathbb{R}^d)$ 范数，其中 $\operatorname{ess\,sup}$ 表示本质上确界；
 - $\| \boldsymbol{x} \|_q = \left( \sum\limits_{i = 1}^{d} |x_i|^q \right)^{1 / q}$，$1 \leq q < \infty$，$\boldsymbol{x} \in \mathbb{R}^d$；
 - $\| \boldsymbol{x} \|_{\infty} = \max\limits_{1 \leq i \leq d} |x_i|$，$\boldsymbol{x} \in \mathbb{R}^d$；
-- $\| \boldsymbol{x} \| = \| \boldsymbol{x} \|_2$，$\boldsymbol{x} \in \mathbb{R}^d$。
+- $\| \boldsymbol{x} \| = \| \boldsymbol{x} \|_2$，$\boldsymbol{x} \in \mathbb{R}^d$．
 
 **函数**：
 
@@ -70,7 +70,7 @@
 - $\{ \ell_{\boldsymbol{y}} \}_{\boldsymbol{y} \in \mathcal{Y}}$：损失函数族；
 - $\lambda_{(\boldsymbol{x}, \boldsymbol{y})}(\boldsymbol{\theta}) \overset{\text{def}}{=} \ell_{\boldsymbol{y}} \! \left( \mathfrak{m}(\boldsymbol{x}; \boldsymbol{\theta}) \right)$：逐点损失函数；
 - $\Lambda(\boldsymbol{\theta}) \overset{\text{def}}{=} \dfrac{1}{| \mathcal{D} |} \sum\limits_{(\boldsymbol{x}, \boldsymbol{y}) \in \mathcal{D}} \lambda_{(\boldsymbol{x}, \boldsymbol{y})}(\boldsymbol{\theta})$：经验损失函数；
-- $\Lambda_{\text{pop}}(\boldsymbol{\theta})$：总体损失函数。
+- $\Lambda_{\text{pop}}(\boldsymbol{\theta})$：总体损失函数．
 
 **概率与期望**：
 
@@ -78,13 +78,13 @@
 - $\mathbb{E}$：与 $\mathbb{P}$ 对应的期望算子；
 - $P_{\mathcal{D}}$：经验概率测度；
 - $E_{\mathcal{D}}$：与 $P_{\mathcal{D}}$ 对应的经验期望算子；
-- $\mathbb{E}_{\mathcal{D}}$：关于随机训练集 $\mathcal{D}$ 的期望算子。
+- $\mathbb{E}_{\mathcal{D}}$：关于随机训练集 $\mathcal{D}$ 的期望算子．
 
 **其他运算符或符号**：
 
 - 标量函数 $f$ 作用于向量或张量时，表示对其中的每个元素分别进行函数变换；
 - $\odot$：Hadamard 乘积（逐元素相乘）；
-- $\mathbb{I}_A(z) \overset{\text{def}}{=} \begin{cases} 1, & z \in A \\ 0, & \text{otherwise} \end{cases}$：指示函数，其中 $z \in S$，$A \subseteq S$，$S$ 为全集。
+- $\mathbb{I}_A(z) \overset{\text{def}}{=} \begin{cases} 1, & z \in A \\ 0, & \text{otherwise} \end{cases}$：指示函数，其中 $z \in S$，$A \subseteq S$，$S$ 为全集．
 
 ## 1.2 深度学习是什么
 
