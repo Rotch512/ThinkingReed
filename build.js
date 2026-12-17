@@ -148,7 +148,7 @@ function directory(toc){
     `<a href="#${x.anchor}" style="padding-left:${(x.level-level)*12}px">${e(x.title)}</a>`).join('')+'</div>'
 }
 
-function build(preview=false){
+function build(preview=false,history=require('./versions').read()){
   require('./manager').catalog()
   const out=preview?'.preview':'dist'
   const {posts,assets,site}=scan(preview)
@@ -156,7 +156,7 @@ function build(preview=false){
   const name=e(siteName)
   const year=new Date().getFullYear()
   const start=Number(site.copyrightStart)||year
-  const footer=`<footer class="site-footer">© ${start<year?start+'–':''}<span id="current-year">${year}</span> ${e(site.author||siteName)}</footer>`
+  const footer=`<footer class="site-footer">© ${start<year?start+'–':''}<span id="current-year">${year}</span> ${e(site.author||siteName)} · <a href="versions.html" aria-label="版本更新日志">v${history.at(-1).version}</a></footer>`
   const brand=require('./brand')(site)
   const pages=new Map()
   const series=new Map(posts.filter(p=>p.column).map(p=>[p.column,p.columnUrl]))
@@ -187,6 +187,9 @@ ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+director
 <script src="search.js"></script><script src="ui.js"></script></body></html>`)
   }
   cards=columns(posts,page,site.pagination)
+  const notes=require('markdown-it')({html:false,breaks:true})
+  page('versions.html','更新日志',[...history].reverse().map(({version,date,notes:text})=>
+    '<section class="release-entry"><h2>v'+version+'</h2><time>'+date+'</time>'+notes.render(text)+'</section>').join(''))
   page('index.html',site.home?.title||'Journal',profile(site.home?.profile,assets)+home(posts,cards,site.home))
   paginate(page,'archive.html','文章',posts,size(site.pagination?.articles,10),part=>timeline(part,posts))
   const groups=new Map()
@@ -225,6 +228,6 @@ ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+director
   }
   return pages.size
 }
-if(require.main===module) console.log('生成页面',build())
+if(require.main===module) console.log('生成页面',build(false,process.argv.includes('--history-stdin')?require('./versions').read(fs.readFileSync(0,'utf8')):undefined))
 module.exports=build
 

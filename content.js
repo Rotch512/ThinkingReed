@@ -21,12 +21,22 @@ const md = require('markdown-it')().use(math, {
   engine: require('katex'), delimiters: 'dollars', katexOptions: mathOptions
 })
 md.renderer.rules.image=(function(render){
-  return (tokens,i,...args)=>{
+  return (tokens,i,options,env,renderer)=>{
     tokens[i].attrSet('loading','lazy')
     tokens[i].attrSet('decoding','async')
-    return render(tokens,i,...args)
+    const image=render(tokens,i,options,env,renderer)
+    const alt=md.utils.escapeHtml(tokens[i].attrGet('alt')||'')
+    env.figure=(env.figure||0)+1
+    return '<span class="paper-figure" role="figure">'+image+'<span class="figure-label"><span>图 '+env.figure+'</span>'+(alt?'　'+alt:'')+'</span></span>'
   }
 })(md.renderer.rules.image)
+const renderText=md.renderer.rules.text
+md.renderer.rules.text=(tokens,i,...args)=>{
+  const text=renderText(tokens,i,...args).replace(/……|——/g,pair=>pair[0]+'\u2060'+pair[1])
+  if(tokens[i-1]?.type.startsWith('math_inline')&&/^[，。；：！？、）》】”’.,;:!?]/.test(text))
+    return '\u2060'+text
+  return text
+}
 // Allow display math immediately after a paragraph, without rewriting fenced code.
 md.block.ruler.at('math_block', math.block(math.rules.dollars.block.find(r=>r.name==='math_block')),
   {alt:['paragraph','reference','blockquote','list']})

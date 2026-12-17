@@ -1,12 +1,14 @@
 const fs=require('fs')
+const versions=require('./versions')
 const {execFile}=require('child_process')
 const run=require('util').promisify(execFile)
 const remote='https://github.com/Rotch512/ThinkingReed.git'
 let busy=false
-async function git(...args){
+const git=(...args)=>runGit({},...args)
+async function runGit(env,...args){
   try{
     return (await run('git',args,{windowsHide:true,timeout:180000,maxBuffer:8*1024*1024,
-      env:{...process.env,GIT_TERMINAL_PROMPT:'0'}})).stdout.trim()
+      env:{...process.env,...env,GIT_TERMINAL_PROMPT:'0'}})).stdout.trim()
   }catch(e){
     if(e.code==='ENOENT')throw Error('未安装 Git')
     const msg=e.stderr||''
@@ -16,11 +18,11 @@ async function git(...args){
   }
 }
 const categories=['新增博客','更新博客','删除博客','网站升级','修复问题','配置调整','其他']
-function subject(category,reason=''){
+function subject(category,reason='',version){
   if(!categories.includes(category))throw Error('请选择更新类别')
   if(typeof reason!=='string'||/[\x00-\x1f\x7f]/.test(reason))throw Error('更新理由请使用单行文字')
   const stamp=new Date(Date.now()+8*3600000).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','_')
-  return stamp+' ['+category+']'+(reason.trim()?' '+reason.trim():'')
+  return stamp+' [v'+version+'] ['+category+']'+(reason.trim()?' '+reason.trim():'')
 }
 async function summary(){
   const diff=(await git('diff','HEAD','--name-status','--no-renames','-z')).split('\0')
@@ -41,17 +43,40 @@ async function summary(){
   const suggested=papers.size?(counts[1]||counts[0]&&counts[2]?1:counts[0]?0:2):
     [...changes.keys()].every(f=>/^(site\.yaml|cover\.jpg|avatar\.)/.test(f))?5:3
   const pending=Number(await git('rev-list','--count','origin/main..HEAD'))
-  const fingerprint=require('crypto').createHash('sha256').update(JSON.stringify([...changes])).digest('hex')
-  return {counts,site,pending,categories,suggested:categories[suggested],fingerprint}
+  const history=versions.read(),version=history.at(-1).version
+  const fingerprint=require('crypto').createHash('sha256').update(JSON.stringify([history,...changes])).digest('hex')
+  const draft=fs.existsSync('release-draft.yaml')?require('yaml').parse(fs.readFileSync('release-draft.yaml','utf8')):null
+  return {counts,site,pending,categories,suggested:categories[suggested],fingerprint,version,
+    draft:draft&&versions.higher(draft.version,version)?draft:null}
+}
+async function pushRelease(next,message,site){
+  // Keep the active version and working index untouched until the push succeeds.
+  const dir=fs.mkdtempSync('.git/release-')
+  const env={GIT_INDEX_FILE:require('path').resolve(dir,'index')}
+  const stage=(...args)=>runGit(env,...args)
+  try{
+    const old=await git('rev-parse','HEAD')
+    fs.writeFileSync(dir+'/history',require('yaml').stringify(next))
+    const blob=await git('hash-object','-w',dir+'/history')
+    await stage('read-tree',old)
+    await stage('add','-A','--','.')
+    await stage('update-index','--add','--cacheinfo','100644,'+blob+',versions.yaml')
+    const tree=await stage('write-tree')
+    const sha=await git('commit-tree',tree,'-p',old,'-m',message)
+    await git('push','origin',sha+':refs/heads/main')
+    await git('update-ref','refs/heads/main',sha,old)
+    versions.write(next)
+    await git('read-tree',sha)
+    return {sha,title:message,site,unchanged:false}
+  }finally{fs.rmSync(dir,{recursive:true,force:true})}
 }
 function url(){
   const site=require('yaml').parse(fs.readFileSync('site.yaml','utf8'))
   if(!/^https:\/\/[a-z0-9.-]+\/?$/i.test(site.url))throw Error('请检查 site.yaml 中的网站地址')
   return site.url.replace(/\/$/,'')
 }
-async function publish({category,reason,fingerprint}={}){
+async function publish({category,reason,fingerprint,release}={}){
   if(busy)throw Error('正在发布，请稍候')
-  const message=subject(category,reason)
   busy=true
   try{
     const site=url()
@@ -59,11 +84,21 @@ async function publish({category,reason,fingerprint}={}){
       await git('remote','get-url','--push','origin')!==remote)throw Error('请检查 main 分支和 GitHub 仓库地址')
     const before=await summary()
     if(before.fingerprint!==fingerprint)throw Error('文件列表已变化，请重新确认发布')
-    if(!before.counts.some(Boolean)&&!before.site.some(Boolean)&&!before.pending)
+    const history=versions.read()
+    if(await git('ls-tree','--name-only','HEAD','--','versions.yaml')){
+      const committed=versions.read(await git('show','HEAD:versions.yaml'))
+      if(committed.some((item,i)=>item.version!==history[i]?.version||item.date!==history[i]?.date))
+        throw Error('禁止修改或删除已有版本号及日期')
+    }
+    const next=release?versions.append(history,release):history
+    const message=subject(category,reason,next.at(-1).version)
+    if(!release&&!before.counts.some(Boolean)&&!before.site.some(Boolean)&&!before.pending)
       return {sha:await git('rev-parse','HEAD'),title:await git('log','-1','--format=%s'),site,unchanged:true}
-    await run(process.execPath,['build.js'],{windowsHide:true,timeout:120000})
-      .catch(e=>{throw Error('构建失败，未上传。'+(e.stderr||e.message).slice(0,350))})
+    const task=run(process.execPath,['build.js','--history-stdin'],{windowsHide:true,timeout:120000})
+    task.child.stdin.end(JSON.stringify(next))
+    await task.catch(e=>{throw Error('构建失败，未上传。'+(e.stderr||e.message).slice(0,350))})
     if((await summary()).fingerprint!==fingerprint)throw Error('构建期间文件列表已变化，请重新确认发布')
+    if(release)return await pushRelease(next,message,site)
     await git('add','-A','--','.')
     const files=(await git('diff','--cached','--name-only','--no-renames','-z')).split('\0').filter(Boolean)
     if(files.length)await git('commit','-m',message)
