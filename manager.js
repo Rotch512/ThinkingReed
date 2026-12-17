@@ -94,6 +94,7 @@ function rewrite(text,files){
   for(const t of md.parse(text,{})) if(['fence','code_block'].includes(t.type))
     for(let i=t.map[0];i<t.map[1];i++)skip.add(i)
   const missing=new Set()
+  let line=0
   function convert(raw){
     let ref=raw.trim().replace(/^<|>$/g,'').replaceAll('\\','/')
     if(/^(https?:|data:|\/\/)/i.test(ref)||!image.test(ref))return raw
@@ -102,13 +103,24 @@ function rewrite(text,files){
     const exact=files.find(f=>lower===f.toLowerCase()||lower.endsWith('/'+f.toLowerCase()))
     const matches=files.filter(f=>path.posix.basename(f).toLowerCase()===path.posix.basename(lower))
     const file=exact||(matches.length===1&&matches[0])
-    if(!file){missing.add(ref);return raw}
+    if(!file){missing.add('第 '+line+' 行 · '+ref);return raw}
     return file.split('/').map(encodeURIComponent).join('/')
   }
-  const result=text.split('\n').map((line,i)=>skip.has(i)?line:
-    line.replace(/\x60+[^\x60]*\x60+|(!?\[[^\]]*\]\()(<[^>]+>|[^)\n]+?)(\s+["'][^"']*["'])?\)/g,
+  const result=text.split('\n').map((row,i)=>{
+    line=i+1
+    return skip.has(i)?row:row.replace(/\x60+[^\x60]*\x60+|(!?\[[^\]]*\]\()(<[^>]+>|[^)\n]+?)(\s+["'][^"']*["'])?\)/g,
       (all,start,ref,end)=>start?start+convert(ref)+(end||'')+')':all)
-      .replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/,(_,a,b)=>a+convert(b))).join('\n')
+      .replace(/^(\s*\[[^\]]+\]:\s*)(\S+)/,(_,a,b)=>a+convert(b))
+  }).join('\n')
+  for(const token of md.parse(result,{})){
+    for(const child of token.children||[]){
+      if(child.type!=='image')continue
+      let src=child.attrGet('src')||''
+      if(/^(https?:|data:|\/\/)/i.test(src))continue
+      try{src=decodeURIComponent(src)}catch{}
+      if(!files.includes(src))missing.add('第 '+((token.map?.[0]||0)+1)+' 行 · '+(src||'图片路径为空'))
+    }
+  }
   if(missing.size)throw Error('图片缺失或重名：'+[...missing].join('、'))
   return result
 }
@@ -163,6 +175,12 @@ function save(data,uploads=[]){
   const replace=!current||!!data.text
   const text=replace?rewrite(cleanMarkdown(data.text),files):''
   if(replace&&!text.trim())throw Error('正文不能为空')
+  if(replace){
+    const warnings=require('./content').warnings(data.text)
+    const confirmation=hash(JSON.stringify([data.text,warnings]))
+    if(warnings.length&&data.confirmWarnings!==confirmation)
+      throw Object.assign(Error('请确认格式警告'),{warnings,confirmation})
+  }
   const target=current?dir:fs.mkdtempSync('.staging-')
   const undo=[]
   function put(file,bytes){
@@ -290,9 +308,10 @@ async function handle(req,res,rebuild){
     if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-blog-manager']!=='1')throw Error('无效请求')
     const {raw,files}=await parseForm(req)
     const d=JSON.parse(raw)
+    if(d.action==='summary')return send('application/json',JSON.stringify(await require('./publish').summary()))
     if(d.action==='publish'||d.action==='status'){
       const publisher=require('./publish')
-      const result=d.action==='publish'?await publisher.publish():await publisher.status(d.sha)
+      const result=d.action==='publish'?await publisher.publish(d):await publisher.status(d.sha)
       return send('application/json',JSON.stringify(result))
     }
     if(require('./publish').busy&& !['list','inspect'].includes(d.action))throw Error('正在发布，请稍后再保存')
@@ -303,7 +322,7 @@ async function handle(req,res,rebuild){
     const error=rebuild()
     if(error)throw Error('已保存，预览生成失败：'+error)
     send('application/json',JSON.stringify(state()))
-  }catch(e){res.statusCode=400;send('application/json',JSON.stringify({error:e.message}))}
+  }catch(e){res.statusCode=400;send('application/json',JSON.stringify({error:e.message,warnings:e.warnings,confirmation:e.confirmation}))}
 }
 module.exports={licenses,catalog,handle,save,rewrite}
 
