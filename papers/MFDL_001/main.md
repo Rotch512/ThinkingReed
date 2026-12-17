@@ -350,10 +350,10 @@ $$
 
 ::: example
 
-考虑二次模型 $\mathfrak{m}(x; \boldsymbol{\theta}) = ax^2 + bx + c$，参数为 $\boldsymbol{\theta} = (a, b, c)$．假设训练集只有一个数据点 $(x^0, y^0)$．只要取 $c = y^0$、$b = -ax^0$，无论 $a$ 取什么实数，都有
+考虑二次模型 $\mathfrak{m}(x; \boldsymbol{\theta}) = ax^2 + bx + c$，参数为 $\boldsymbol{\theta} = (a, b, c)$．假设训练集只有一个数据点 $(x_0, y_0)$．只要取 $c = y_0$、$b = -ax_0$，无论 $a$ 取什么实数，都有：
 $$
 \begin{align}
-\mathfrak{m}(x^0; \boldsymbol{\theta}) = a(x^0)^2 - ax^0 \cdot x^0 + y^0 = y^0.
+\mathfrak{m}(x_0; \boldsymbol{\theta}) = a(x_0)^2 - ax_0 \cdot x_0 + y_0 = y_0.
 \end{align}
 $$
 也就是说，有无穷多条二次曲线都能精确穿过这一个点，但仅凭这一个观测点，无法判断哪条曲线真正反映了数据背后的规律．这说明训练误差很小并不意味着泛化性能良好．
