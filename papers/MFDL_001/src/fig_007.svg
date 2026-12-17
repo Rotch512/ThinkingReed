@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 920 350" width="100%" height="100%">
+  <defs>
+    <style>
+      .title { font-family: Arial, Helvetica, sans-serif; font-size: 15px; font-weight: bold; fill: #111111; }
+      .label { font-family: Arial, Helvetica, sans-serif; font-size: 13px; fill: #222222; }
+      .math { font-family: "Times New Roman", Georgia, serif; font-style: italic; font-size: 15px; fill: #111111; }
+      .small { font-family: Arial, Helvetica, sans-serif; font-size: 11px; fill: #555555; }
+    </style>
+  </defs>
+
+  <rect width="920" height="350" fill="#ffffff"/>
+
+  <line x1="460" y1="68" x2="460" y2="322" stroke="#D8D8D8" stroke-width="1" stroke-dasharray="4 4"/>
+
+  <text x="230" y="40" text-anchor="middle" class="title">(a) Recurrent Network (Sequential)</text>
+  <text x="690" y="40" text-anchor="middle" class="title">(b) Full Self-Attention (Parallel)</text>
+
+  <g stroke="#333333" stroke-width="1.1" fill="none">
+    <polygon points="85.550,239.000 85.550,201.000 87.250,201.000 85.000,195.000 82.750,201.000 84.450,201.000 84.450,239.000" fill="#333333" stroke="none"/>
+    <polygon points="180.550,239.000 180.550,201.000 182.250,201.000 180.000,195.000 177.750,201.000 179.450,201.000 179.450,239.000" fill="#333333" stroke="none"/>
+    <polygon points="275.550,239.000 275.550,201.000 277.250,201.000 275.000,195.000 272.750,201.000 274.450,201.000 274.450,239.000" fill="#333333" stroke="none"/>
+    <polygon points="370.550,239.000 370.550,201.000 372.250,201.000 370.000,195.000 367.750,201.000 369.450,201.000 369.450,239.000" fill="#333333" stroke="none"/>
+
+    <polygon points="85.550,155.000 85.550,117.000 87.250,117.000 85.000,111.000 82.750,117.000 84.450,117.000 84.450,155.000" fill="#333333" stroke="none"/>
+    <polygon points="180.550,155.000 180.550,117.000 182.250,117.000 180.000,111.000 177.750,117.000 179.450,117.000 179.450,155.000" fill="#333333" stroke="none"/>
+    <polygon points="275.550,155.000 275.550,117.000 277.250,117.000 275.000,111.000 272.750,117.000 274.450,117.000 274.450,155.000" fill="#333333" stroke="none"/>
+    <polygon points="370.550,155.000 370.550,117.000 372.250,117.000 370.000,111.000 367.750,117.000 369.450,117.000 369.450,155.000" fill="#333333" stroke="none"/>
+  </g>
+
+  <g stroke="#D55E00" stroke-width="2.0" fill="none">
+    <polygon points="103.000,176.000 151.000,176.000 151.000,177.900 158.000,175.000 151.000,172.100 151.000,174.000 103.000,174.000" fill="#D55E00" stroke="none"/>
+    <polygon points="198.000,176.000 246.000,176.000 246.000,177.900 253.000,175.000 246.000,172.100 246.000,174.000 198.000,174.000" fill="#D55E00" stroke="none"/>
+    <polygon points="293.000,176.000 341.000,176.000 341.000,177.900 348.000,175.000 341.000,172.100 341.000,174.000 293.000,174.000" fill="#D55E00" stroke="none"/>
+  </g>
+
+  <g>
+    <circle cx="85" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+    <circle cx="180" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+    <circle cx="275" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+    <circle cx="370" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+
+    <circle cx="85" cy="175" r="18" fill="#FDF0E6" stroke="#D55E00" stroke-width="1.8"/>
+    <circle cx="180" cy="175" r="18" fill="#FDF0E6" stroke="#D55E00" stroke-width="1.8"/>
+    <circle cx="275" cy="175" r="18" fill="#FDF0E6" stroke="#D55E00" stroke-width="1.8"/>
+    <circle cx="370" cy="175" r="18" fill="#FDF0E6" stroke="#D55E00" stroke-width="1.8"/>
+
+    <circle cx="85" cy="93" r="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.4"/>
+    <circle cx="180" cy="93" r="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.4"/>
+    <circle cx="275" cy="93" r="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.4"/>
+    <circle cx="370" cy="93" r="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.4"/>
+  </g>
+
+  <g text-anchor="middle">
+    <text x="85" y="262" class="math">x<tspan dy="4" font-size="11">1</tspan></text>
+    <text x="180" y="262" class="math">x<tspan dy="4" font-size="11">2</tspan></text>
+    <text x="275" y="262" class="math">x<tspan dy="4" font-size="11">3</tspan></text>
+    <text x="370" y="262" class="math">x<tspan dy="4" font-size="11">4</tspan></text>
+
+    <text x="85" y="180" class="math">h<tspan dy="4" font-size="11">1</tspan></text>
+    <text x="180" y="180" class="math">h<tspan dy="4" font-size="11">2</tspan></text>
+    <text x="275" y="180" class="math">h<tspan dy="4" font-size="11">3</tspan></text>
+    <text x="370" y="180" class="math">h<tspan dy="4" font-size="11">4</tspan></text>
+
+    <text x="85" y="98" class="math">y<tspan dy="4" font-size="11">1</tspan></text>
+    <text x="180" y="98" class="math">y<tspan dy="4" font-size="11">2</tspan></text>
+    <text x="275" y="98" class="math">y<tspan dy="4" font-size="11">3</tspan></text>
+    <text x="370" y="98" class="math">y<tspan dy="4" font-size="11">4</tspan></text>
+  </g>
+
+  <!-- Full, unmasked self-attention: every input contributes to each output. -->
+  <g fill="none" stroke="#BCC8D1" stroke-width="1.1" opacity="0.8">
+    <polygon points="545.550,241.000 545.550,117.500 547.100,117.500 545.000,112.000 542.900,117.500 544.450,117.500 544.450,241.000" fill="#BCC8D1" stroke="none"/>
+    <polygon points="637.140,243.054 558.223,113.630 559.546,112.823 554.890,109.220 555.960,115.009 557.284,114.202 636.200,243.626" fill="#BCC8D1" stroke="none"/>
+    <polygon points="732.979,246.425 564.292,108.112 565.275,106.913 559.690,105.050 562.612,110.161 563.594,108.963 732.281,247.275" fill="#BCC8D1" stroke="none"/>
+    <polygon points="831.224,248.847 566.760,104.266 567.503,102.906 561.670,102.110 565.489,106.591 566.232,105.231 830.696,249.813" fill="#BCC8D1" stroke="none"/>
+    <polygon points="557.719,247.275 726.406,108.963 727.388,110.161 730.310,105.050 724.725,106.913 725.708,108.112 557.021,246.425" fill="#BCC8D1" stroke="none"/>
+    <polygon points="653.800,243.626 732.716,114.202 734.040,115.009 735.110,109.220 730.454,112.823 731.777,113.630 652.860,243.054" fill="#BCC8D1" stroke="none"/>
+    <polygon points="745.550,241.000 745.550,117.500 747.100,117.500 745.000,112.000 742.900,117.500 744.450,117.500 744.450,241.000" fill="#BCC8D1" stroke="none"/>
+    <polygon points="837.140,243.054 758.223,113.630 759.546,112.823 754.890,109.220 755.960,115.009 757.284,114.202 836.200,243.626" fill="#BCC8D1" stroke="none"/>
+    <polygon points="559.304,249.813 823.768,105.231 824.511,106.591 828.330,102.110 822.497,102.906 823.240,104.266 558.776,248.847" fill="#BCC8D1" stroke="none"/>
+    <polygon points="657.719,247.275 826.406,108.963 827.388,110.161 830.310,105.050 824.725,106.913 825.708,108.112 657.021,246.425" fill="#BCC8D1" stroke="none"/>
+    <polygon points="753.800,243.626 832.716,114.202 834.040,115.009 835.110,109.220 830.454,112.823 831.777,113.630 752.860,243.054" fill="#BCC8D1" stroke="none"/>
+    <polygon points="845.550,241.000 845.550,117.500 847.100,117.500 845.000,112.000 842.900,117.500 844.450,117.500 844.450,241.000" fill="#BCC8D1" stroke="none"/>
+  </g>
+  <!-- Illustrative relative attention weights for output y2. -->
+  <g fill="none">
+    <polygon points="553.970,243.730 632.106,115.587 633.856,116.654 635.110,109.220 629.075,113.739 630.825,114.806 552.690,242.950" fill="#0072B2" stroke="none"/>
+    <polygon points="646.100,241.000 646.100,119.500 648.100,119.500 645.000,112.000 641.900,119.500 643.900,119.500 643.900,241.000" fill="#009E73" stroke="none"/>
+    <polygon points="738.036,242.507 660.421,115.217 662.129,114.176 654.890,109.220 655.981,117.925 657.689,116.883 735.304,244.173" fill="#D55E00" stroke="none"/>
+    <polygon points="833.106,246.270 665.579,108.908 666.878,107.323 659.690,105.050 663.328,111.654 664.628,110.068 832.154,247.430" fill="#0072B2" stroke="none"/>
+  </g>
+  <g>
+    <circle cx="545" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+    <circle cx="545" cy="93" r="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.4"/>
+    <circle cx="645" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+    <circle cx="645" cy="93" r="15" fill="#FDF0E6" stroke="#D55E00" stroke-width="1.8"/>
+    <circle cx="745" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+    <circle cx="745" cy="93" r="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.4"/>
+    <circle cx="845" cy="257" r="15" fill="#EBF3F9" stroke="#0072B2" stroke-width="1.6"/>
+    <circle cx="845" cy="93" r="15" fill="#FFFFFF" stroke="#555555" stroke-width="1.4"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="545" y="262" class="math">x<tspan dy="4" font-size="11">1</tspan></text>
+    <text x="545" y="98" class="math">y<tspan dy="4" font-size="11">1</tspan></text>
+    <text x="645" y="262" class="math">x<tspan dy="4" font-size="11">2</tspan></text>
+    <text x="645" y="98" class="math">y<tspan dy="4" font-size="11">2</tspan></text>
+    <text x="745" y="262" class="math">x<tspan dy="4" font-size="11">3</tspan></text>
+    <text x="745" y="98" class="math">y<tspan dy="4" font-size="11">3</tspan></text>
+    <text x="845" y="262" class="math">x<tspan dy="4" font-size="11">4</tspan></text>
+    <text x="845" y="98" class="math">y<tspan dy="4" font-size="11">4</tspan></text>
+  </g>
+  <g transform="translate(590, 300)">
+    <line x1="0" y1="0" x2="24" y2="0" stroke="#0072B2" stroke-width="1.5"/>
+    <text x="30" y="3.5" class="small">low</text>
+    <line x1="72" y1="0" x2="96" y2="0" stroke="#009E73" stroke-width="2.2"/>
+    <text x="102" y="3.5" class="small">mid</text>
+    <line x1="144" y1="0" x2="168" y2="0" stroke="#D55E00" stroke-width="3.2"/>
+    <text x="174" y="3.5" class="small">high</text>
+  </g>
+</svg>
