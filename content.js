@@ -142,6 +142,73 @@ function scan(preview=false){
     .sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'zh'))
   return {posts,assets,site}
 }
-module.exports={scan,escape:s=>md.utils.escapeHtml(String(s??''))}
+function warnings(source){
+  const lines=source.replace(/\r\n?/g,'\n').split('\n')
+  const tokens=md.parse(source,{})
+  const issues=[],titles=new Map(),macros={...config('site.yaml').mathMacros}
+  const skip=new Set(),containers=[],environments=[]
+  let previous=0
+  const warn=(line,message)=>issues.push({line:line+1,message})
+  function formula(text,line,displayMode){
+    try{
+      require('katex').renderToString(text,{macros,strict:false,throwOnError:true,displayMode})
+    }catch(err){
+      const offset=Number.isInteger(err.position)?text.slice(0,err.position).split('\n').length-1:0
+      const command=err.message.match(/Undefined control sequence: (\\[a-zA-Z]+)/)
+      warn(line+offset,command?'未知数学命令 '+command[1]:'公式解析失败 · '+err.message.replace(/^KaTeX parse error: /,'').slice(0,120))
+    }
+  }
+  for(const [i,t] of tokens.entries()){
+    if(!t.map)continue
+    const [start,end]=t.map
+    if(t.type==='heading_open'){
+      const level=Number(t.tag.slice(1)),title=tokens[i+1].content.trim()
+      if(previous&&level>previous+1)warn(start,'标题层级从 H'+previous+' 跳至 H'+level)
+      if(titles.has(title))warn(start,'标题与第 '+titles.get(title)+' 行重复')
+      else titles.set(title,start+1)
+      previous=level
+    }
+    if(t.type==='fence'&&(end<=start+1||!new RegExp('^'+t.markup[0]+'{'+t.markup.length+',}$').test(lines[end-1].replace(/^[>\s]+/,'').trimEnd())))
+      warn(start,'代码块未闭合')
+    if(['fence','code_block'].includes(t.type))for(let j=start;j<end;j++)skip.add(j)
+    if(t.type.startsWith('math_block')){
+      const first=lines[start].split('$$').slice(1).join('$$')
+      formula(t.content,start+(!first.trim()&&!t.content.startsWith('\n')?1:0),true)
+    }
+    if(t.type!=='inline')continue
+    let row=start
+    for(const child of t.children){
+      if(child.type.startsWith('math_inline'))formula(child.content,row,child.type!=='math_inline')
+      if(child.type==='text'&&child.content.includes('$$')&&lines[row]?.includes('$$')&&!lines[row].includes('\\$'))
+        warn(row,'行间公式分隔符 $$ 未配对')
+      if(child.type==='softbreak'||child.type==='hardbreak')row++
+      else row+=child.content.split('\n').length-1
+    }
+    if(t.children.some(c=>c.type==='text'&&c.content.includes('$'))){
+      for(let j=start;j<end;j++){
+        const raw=lines[j].replace(/(\x60+).*?\1|\\\$|\$\$/g,'')
+        if((raw.match(/\$/g)||[]).length%2&&/\$\S/.test(raw))warn(j,'行内公式分隔符 $ 可能未配对')
+      }
+    }
+  }
+  lines.forEach((line,i)=>{
+    if(skip.has(i))return
+    const raw=line.replace(/(\x60+).*?\1/g,'')
+    const fence=raw.match(/^[>\s]*(:{3,})\s*(\w+)?/)
+    if(fence){
+      const [,marker,kind]=fence
+      if(kind&&Object.hasOwn(kinds,kind))containers.push({kind,i,width:marker.length})
+      else if(!kind&&marker.length>=containers.at(-1)?.width)containers.pop()
+    }
+    for(const [,action,kind] of raw.matchAll(/\\(begin|end)\{([^}]+)\}/g)){
+      if(action==='begin')environments.push({kind,i})
+      else if(environments.at(-1)?.kind===kind)environments.pop()
+      else warn(i,'未找到匹配的 \\begin{'+kind+'}')
+    }
+  })
+  for(const {kind,i} of [...containers,...environments])warn(i,'数学环境 '+kind+' 未闭合')
+  return issues.sort((a,b)=>a.line-b.line)
+}
+module.exports={scan,warnings,escape:s=>md.utils.escapeHtml(String(s??''))}
 
 

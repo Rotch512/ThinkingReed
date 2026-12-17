@@ -97,6 +97,17 @@ form>.bar h2{margin-right:auto}
 .release:has(#report:empty){display:none}
 @media(max-width:1020px){.topbar{flex-wrap:wrap;gap:10px}.tabs{order:3;width:100%;justify-content:space-between}}
 @media(max-width:560px){.topbar .buttons{flex-wrap:wrap}.topbar #publish{padding:7px 10px}}
+dialog.review{max-height:88dvh;overflow:auto}
+.review h2{margin-bottom:15px}
+.review footer{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+.review ul{padding:0;list-style:none;line-height:1.7;max-height:42vh;overflow:auto}
+.review li{padding:8px 0;border-bottom:1px solid var(--line)}
+.review .inputs{display:grid;grid-template-columns:9em 1fr;gap:12px;margin:18px 0}
+.review table{width:100%;border-collapse:collapse}
+.review th,.review td{text-align:center;padding:8px;border-bottom:1px solid var(--line)}
+.review th:first-child{text-align:left}
+.review output{display:block;margin-top:12px;color:var(--mut)}
+@media(max-width:540px){.review .inputs{grid-template-columns:1fr}}
 </style>
 <div class="topbar">
 <a class="brand" href="/" target="_blank">BRAND_MARK</a>
@@ -143,6 +154,24 @@ form>.bar h2{margin-right:auto}
 <div class="bar tools"><label>新标签名<input id="newTag"></label><button id="renameTag" class="outline">重命名</button><label>目标标签<select id="mergeTo"></select></label><button id="merge" class="outline">合并标签</button></div>
 <div id="tagList"></div><div id="tagged"></div></section>
 </div><div id="msg" role="status"></div>
+<dialog class="review" id="formatReview" aria-labelledby="reviewTitle">
+<h2 id="reviewTitle">格式检查</h2>
+<p id="reviewNote"></p><ul id="issues"></ul>
+<footer><button id="revise">返回修改</button><button id="ignore" class="primary">忽略警告并保存</button></footer>
+</dialog>
+<dialog class="review" id="releaseDialog" aria-labelledby="releaseTitle">
+<form id="releaseForm">
+<h2 id="releaseTitle">发布更新</h2>
+<table><thead><tr><th>变更范围</th><th>新增</th><th>修改</th><th>删除</th></tr></thead>
+<tbody id="changes"></tbody></table>
+<p class="muted" id="pendingNote"></p>
+<section class="inputs" id="inputs">
+<label>更新类别<select id="category" required></select></label>
+<label>具体理由（选填）<input id="reason" autocomplete="off"></label>
+</section>
+<output id="commitPreview"></output>
+<footer><button id="cancelPublish" type="button">取消</button><button class="primary" id="confirmPublish">确认发布</button></footer>
+</form></dialog>
 <script>
 const $=id=>document.getElementById(id),form=document.querySelector('form')
 let state={list:[],names:[]},current=null,dirty=false,tags=[],uploads=new Map(),fileText='',coverUpload,objectURL,ordering=[],dragged,selectedTag,toast,tab='articles'
@@ -173,18 +202,50 @@ async function api(action,extra={},files=new Map()){
  for(const f of files.values())body.append('file',f)
  const res=await fetch('/manage',{method:'POST',body,headers:{'X-Blog-Manager':'1'}})
  const data=await res.json()
- if(!res.ok)throw Error(data.error)
+ if(!res.ok)throw Object.assign(Error(data.error),data)
  return data
 }
 $('publish').onclick=async()=>{
  if(dirty)return msg('请先保存当前修改')
+ $('publish').disabled=true
+ try{
+   const {counts,site,pending,categories,suggested,fingerprint}=await api('summary')
+   $('releaseForm').dataset.fingerprint=fingerprint
+   if(dirty)return msg('请先保存当前修改')
+   $('changes').replaceChildren()
+   for(const [name,numbers] of [['文章',counts],['网站文件',site]]){
+     const row=el('tr')
+     row.append(el('th',name),...numbers.map(n=>el('td',n)))
+     $('changes').append(row)
+   }
+   const changed=[...counts,...site].some(Boolean)
+   $('pendingNote').textContent=pending?'另有 '+pending+' 条本地提交待上传，沿用原提交记录。':'每篇文章的正文、配置和配图合并计数。'
+   $('inputs').hidden=!changed
+   options('category',categories)
+   $('category').value=suggested
+   $('confirmPublish').textContent=changed?'确认发布':pending?'重试上传':'查看上线状态'
+   $('releaseForm').oninput=()=>{
+     const stamp=new Date(Date.now()+8*3600000).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','_')
+     $('commitPreview').textContent=changed?'提交预览 · '+stamp+' ['+$('category').value+'] '+$('reason').value.trim():'没有新的文件变更。'
+   }
+   $('releaseForm').oninput()
+   $('releaseDialog').showModal()
+ }catch(e){msg(e.message)}
+ finally{$('publish').disabled=false}
+}
+$('cancelPublish').onclick=()=>$('releaseDialog').close()
+$('releaseForm').onsubmit=async event=>{
+ event.preventDefault()
+ $('releaseDialog').close()
+ const details={category:$('category').value,reason:$('inputs').hidden?'':$('reason').value.trim(),fingerprint:$('releaseForm').dataset.fingerprint}
  const report=text=>$('report').textContent=text
  $('publish').disabled=true
  $('online').hidden=true
  document.querySelector('.workspace').inert=true
  report('正在构建网站并上传至 GitHub…')
  try{
-   const {sha,title,site,unchanged}=await api('publish').finally(()=>{document.querySelector('.workspace').inert=false})
+   const {sha,title,site,unchanged}=await api('publish',details).finally(()=>{document.querySelector('.workspace').inert=false})
+   $('reason').value=''
    $('online').href=site
    $('online').textContent=site+' ↗'
    $('online').hidden=false
@@ -205,7 +266,20 @@ async function change(action,args,cb,files){
  try{
   state=await api(action,args,files)
   dirty=false;draw();cb();msg(action==='delete'?'已删除':'已保存')
- }catch(e){msg(e.message)}
+ }catch(e){
+   if(action!=='save')return msg(e.message)
+   const review=$('formatReview')
+   $('reviewTitle').textContent=e.warnings?'格式警告':'无法保存'
+   $('reviewNote').textContent=e.warnings?'发现 '+e.warnings.length+' 项警告，尚未保存。':e.message
+   $('issues').replaceChildren(...(e.warnings||[]).map(w=>el('li','第 '+w.line+' 行 · '+w.message)))
+   $('ignore').hidden=!e.warnings
+   $('revise').onclick=()=>review.close()
+   $('ignore').onclick=()=>{
+     review.close()
+     change(action,{...args,confirmWarnings:e.confirmation},cb,files)
+   }
+   review.showModal()
+ }
  finally{document.querySelector('.workspace').inert=false;if(canPublish)$('publish').disabled=false}
 }
 const known=()=>[...new Set(state.list.flatMap(p=>p.cfg.tags))].sort((a,b)=>a.localeCompare(b,'zh'))
