@@ -11,7 +11,7 @@ function snapshot(){
       for(const child of fs.readdirSync(file))visit(path.join(file,child))
     }else parts.push([file,stat.mtimeMs,stat.size])
   }
-  for(const file of ['papers','site.yaml','style.css','ui.js','cover.jpg'])visit(file)
+  for(const file of ['papers','site.yaml','versions.yaml','style.css','ui.js','cover.jpg'])visit(file)
   return JSON.stringify(parts)
 }
 function rebuild(){
@@ -28,7 +28,7 @@ function changed(){
 rebuild()
 fs.watch('papers',{recursive:true},changed)
 fs.watch('.',(_,file)=>{
-  if(['site.yaml','cover.jpg','style.css','ui.js'].includes(file)) changed()
+  if(['site.yaml','versions.yaml','cover.jpg','style.css','ui.js'].includes(file)) changed()
 })
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript',
   '.jpg':'image/jpeg','.jpeg':'image/jpeg','.png':'image/png','.webp':'image/webp',

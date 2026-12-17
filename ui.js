@@ -124,6 +124,9 @@ if(article?.querySelector('img')){
   viewer.innerHTML='<img draggable="false" alt=""><footer><button aria-label="缩小">−</button><button aria-label="还原大小">100%</button><button aria-label="放大">＋</button><button aria-label="关闭图片">关闭</button></footer>'
   document.body.append(viewer)
   const picture=viewer.querySelector('img')
+  const caption=document.createElement('p')
+  caption.className='viewer-caption'
+  picture.after(caption)
   const [minus,reset,plus,close]=viewer.querySelectorAll('button')
   let scale=1,x=0,y=0,drag=null
   function zoom(value){
@@ -170,6 +173,8 @@ if(article?.querySelector('img')){
     image.onclick=()=>{
       x=y=0
       picture.alt=image.alt
+      const label=image.closest('.paper-figure')?.querySelector('.figure-label')
+      caption.textContent=label?.textContent||image.alt
       picture.src=image.dataset.full||image.src
       viewer.showModal()
       zoom(1)

@@ -11,6 +11,8 @@
 !/icons.js
 !/manager.js
 !/publish.js
+!/versions.js
+!/versions.yaml
 !/server.js
 !/tag-hue.js
 !/ui.js

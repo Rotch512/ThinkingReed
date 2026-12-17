@@ -108,10 +108,23 @@ dialog.review{max-height:88dvh;overflow:auto}
 .review th:first-child{text-align:left}
 .review output{display:block;margin-top:12px;color:var(--mut)}
 @media(max-width:540px){.review .inputs{grid-template-columns:1fr}}
+.version-badge{font:15px Georgia,serif;color:var(--accent)}
+#settings label{margin:20px 0}
+#settings textarea,#releaseNotes{line-height:1.65}
+#versionFields{margin:14px 0;border:0;padding:0}
+.increments{display:flex;gap:12px;margin:12px 0}
+.increments .part{flex:1;min-width:0}
+.increments .part>span{display:flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:var(--paper);margin-top:6px}
+.increments input[type=number]{text-align:center;border:0;background:transparent;padding:8px 0;margin:0;appearance:textfield}
+.increments input::-webkit-inner-spin-button,.increments input::-webkit-outer-spin-button{appearance:none}
+.increments button{padding:8px 10px;color:var(--accent);font-size:18px}
+.increments .part>span:focus-within{border-color:var(--accent)}
+@media(max-width:1150px){.topbar{flex-wrap:wrap}.tabs{order:3;width:100%;justify-content:space-between;gap:6px}}
+@media(max-width:480px){.increments{gap:5px}.increments button{padding:8px 5px}.review{padding:16px}.tabs button{font-size:13px}}
 </style>
 <div class="topbar">
 <a class="brand" href="/" target="_blank">BRAND_MARK</a>
-<div class="tabs"><button data-tab="articles" class="selected">文章管理</button><button data-tab="columns">专栏管理</button><button data-tab="labels">标签管理</button></div>
+<div class="tabs"><button data-tab="articles" class="selected">文章管理</button><button data-tab="columns">专栏管理</button><button data-tab="labels">标签管理</button><button data-tab="settings">网站设置</button></div>
 <div class="buttons"><button id="theme">SUN_ICON MOON_ICON<span></span></button><a href="/" target="_blank">本地博客 ↗</a><button class="primary" id="publish" title="发布已保存的内容，草稿不会公开">发布更新</button></div></div>
 <div class="workspace">
 <div class="release"><span id="report" role="status"></span><a id="online" hidden target="_blank" rel="noopener"></a></div>
@@ -153,6 +166,13 @@ dialog.review{max-height:88dvh;overflow:auto}
 <section class="panel" id="labels" hidden><h2>标签管理</h2>
 <div class="bar tools"><label>新标签名<input id="newTag"></label><button id="renameTag" class="outline">重命名</button><label>目标标签<select id="mergeTo"></select></label><button id="merge" class="outline">合并标签</button></div>
 <div id="tagList"></div><div id="tagged"></div></section>
+<section class="panel" id="settings" hidden>
+<div class="bar"><h2>版本管理 <span class="version-badge" id="currentVersion"></span></h2><a href="/versions.html" target="_blank">查看更新日志 ↗</a></div>
+<p class="muted">在「发布更新」中开启「发布新版本」即可升级。已记录的版本号和日期不可更改。</p>
+<label>历史版本<select id="versionList"></select></label>
+<label>更新日志（Markdown）<textarea id="notes" rows="8"></textarea></label>
+<button id="saveNotes" class="primary">保存日志</button>
+</section>
 </div><div id="msg" role="status"></div>
 <dialog class="review" id="formatReview" aria-labelledby="reviewTitle">
 <h2 id="reviewTitle">格式检查</h2>
@@ -165,6 +185,12 @@ dialog.review{max-height:88dvh;overflow:auto}
 <table><thead><tr><th>变更范围</th><th>新增</th><th>修改</th><th>删除</th></tr></thead>
 <tbody id="changes"></tbody></table>
 <p class="muted" id="pendingNote"></p>
+<label><input type="checkbox" id="bump"> 发布新版本　<span class="version-badge" id="baseVersion"></span></label>
+<fieldset id="versionFields" hidden disabled>
+<legend>新版本号</legend>
+<section class="increments" id="increments"></section>
+<label>更新日志（Markdown）<textarea id="releaseNotes" required rows="3"></textarea></label>
+</fieldset>
 <section class="inputs" id="inputs">
 <label>更新类别<select id="category" required></select></label>
 <label>具体理由（选填）<input id="reason" autocomplete="off"></label>
@@ -205,11 +231,60 @@ async function api(action,extra={},files=new Map()){
  if(!res.ok)throw Object.assign(Error(data.error),data)
  return data
 }
+let historyList=[],selectedVersion
+function loadNotes(){
+ selectedVersion=historyList.find(item=>item.version===$('versionList').value)
+ $('notes').value=selectedVersion.notes
+ dirty=false
+}
+async function showVersions(){
+ try{
+   historyList=await api('versions')
+   if(tab!=='settings')return
+   $('currentVersion').textContent='v'+historyList.at(-1).version
+   $('versionList').replaceChildren(...[...historyList].reverse().map(v=>new Option('v'+v.version+' · '+v.date,v.version)))
+   loadNotes()
+ }catch(e){msg(e.message)}
+}
+$('versionList').onchange=()=>{
+ if(!discard())$('versionList').value=selectedVersion.version
+ else loadNotes()
+}
+$('notes').oninput=()=>{dirty=$('notes').value!==selectedVersion.notes}
+$('saveNotes').onclick=async()=>{
+ if(!selectedVersion||!dirty)return
+ const version=selectedVersion.version
+ $('saveNotes').disabled=true
+ try{
+   historyList=await api('editNotes',{version,previous:selectedVersion.notes,notes:$('notes').value})
+   if(tab==='settings'&&selectedVersion.version===version)loadNotes()
+   msg('日志已保存到本地')
+ }catch(e){msg(e.message)}
+ finally{$('saveNotes').disabled=false}
+}
+const versionBoxes=['主版本','次版本','修订号'].map(name=>{
+ const label=el('span',name),group=el('span'),box=el('input')
+ label.className='part'
+ box.type='number';box.min='0';box.max=String(Number.MAX_SAFE_INTEGER);box.step='1';box.required=true
+ box.setAttribute('aria-label',name)
+ function adjust(delta){
+   const b=button(delta>0?'＋':'−',()=>{
+     box.value=Math.min(Number.MAX_SAFE_INTEGER,Math.max(0,(box.valueAsNumber||0)+delta))
+     box.dispatchEvent(new Event('input',{bubbles:true}))
+   })
+   b.setAttribute('aria-label',(delta>0?'增加':'减少')+name)
+   return b
+ }
+ group.append(adjust(-1),box,adjust(1))
+ label.append(group);$('increments').append(label)
+ return box
+})
+const nextVersion=()=>versionBoxes.map(b=>b.valueAsNumber).join('.')
 $('publish').onclick=async()=>{
  if(dirty)return msg('请先保存当前修改')
  $('publish').disabled=true
  try{
-   const {counts,site,pending,categories,suggested,fingerprint}=await api('summary')
+   const {counts,site,pending,categories,suggested,fingerprint,version,draft}=await api('summary')
    $('releaseForm').dataset.fingerprint=fingerprint
    if(dirty)return msg('请先保存当前修改')
    $('changes').replaceChildren()
@@ -220,13 +295,25 @@ $('publish').onclick=async()=>{
    }
    const changed=[...counts,...site].some(Boolean)
    $('pendingNote').textContent=pending?'另有 '+pending+' 条本地提交待上传，沿用原提交记录。':'每篇文章的正文、配置和配图合并计数。'
-   $('inputs').hidden=!changed
+   $('bump').checked=false
+   $('baseVersion').textContent='当前 v'+version
+   const currentParts=version.split('.').map(Number)
+   const proposed=draft?draft.version.split('.'):currentParts
+   versionBoxes.forEach((box,i)=>box.value=proposed[i])
+   if(!$('releaseNotes').value)$('releaseNotes').value=draft?.notes||''
    options('category',categories)
    $('category').value=suggested
-   $('confirmPublish').textContent=changed?'确认发布':pending?'重试上传':'查看上线状态'
    $('releaseForm').oninput=()=>{
+     const upgrade=$('bump').checked
+     $('versionFields').hidden=$('versionFields').disabled=!upgrade
+     $('inputs').hidden=!changed&&!upgrade
+     $('confirmPublish').textContent=changed||upgrade?'确认发布':pending?'重试上传':'查看上线状态'
+     const diff=versionBoxes.map((box,i)=>box.valueAsNumber-currentParts[i]).find(v=>v!==0)
+     const valid=!upgrade||diff>0&&versionBoxes.every(box=>Number.isSafeInteger(box.valueAsNumber)&&box.valueAsNumber>=0)
+     $('confirmPublish').disabled=!valid
+     if(!valid){$('commitPreview').textContent='请输入高于 v'+version+' 的三段非负整数版本号';return}
      const stamp=new Date(Date.now()+8*3600000).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','_')
-     $('commitPreview').textContent=changed?'提交预览 · '+stamp+' ['+$('category').value+'] '+$('reason').value.trim():'没有新的文件变更。'
+     $('commitPreview').textContent=changed||upgrade?'提交预览 · '+stamp+' [v'+(upgrade?nextVersion():version)+'] ['+$('category').value+'] '+$('reason').value.trim():'没有新的文件变更。'
    }
    $('releaseForm').oninput()
    $('releaseDialog').showModal()
@@ -238,6 +325,7 @@ $('releaseForm').onsubmit=async event=>{
  event.preventDefault()
  $('releaseDialog').close()
  const details={category:$('category').value,reason:$('inputs').hidden?'':$('reason').value.trim(),fingerprint:$('releaseForm').dataset.fingerprint}
+ if($('bump').checked)details.release={version:nextVersion(),notes:$('releaseNotes').value}
  const report=text=>$('report').textContent=text
  $('publish').disabled=true
  $('online').hidden=true
@@ -246,6 +334,8 @@ $('releaseForm').onsubmit=async event=>{
  try{
    const {sha,title,site,unchanged}=await api('publish',details).finally(()=>{document.querySelector('.workspace').inert=false})
    $('reason').value=''
+   $('releaseNotes').value=''
+   if(tab==='settings')await showVersions()
    $('online').href=site
    $('online').textContent=site+' ↗'
    $('online').hidden=false
@@ -522,6 +612,7 @@ function switchTab(next){
  if(tab==='articles')edit()
  if(tab==='columns')showSeries()
  if(tab==='labels')showTags()
+ if(tab==='settings')showVersions()
 }
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>switchTab(b.dataset.tab)
 api('list').then(data=>{state=data;edit()}).catch(e=>msg(e.message))

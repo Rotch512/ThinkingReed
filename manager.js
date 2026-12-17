@@ -325,6 +325,11 @@ async function handle(req,res,rebuild){
       return send('application/json',JSON.stringify(result))
     }
     if(require('./publish').busy&& !['list','inspect'].includes(d.action))throw Error('正在发布，请稍后再保存')
+    if(d.action==='versions'||d.action==='editNotes'){
+      const versions=require('./versions')
+      const list=d.action==='versions'?versions.read():versions.edit(d)
+      return send('application/json',JSON.stringify(list))
+    }
     if(d.action==='inspect')return send('application/json',JSON.stringify(inspect(d.text)))
     const before=state()
     if(d.action==='list')return send('application/json',JSON.stringify(before))
