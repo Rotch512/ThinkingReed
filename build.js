@@ -153,6 +153,18 @@ function build(preview=false,history=require('./versions').read()){
   const out=preview?'.preview':'dist'
   const {posts,assets,site}=scan(preview)
   const siteName=site.name||'Journal'
+  let beacon=''
+  if(!preview && site.webAnalytics){
+    if(!/^[a-f0-9]{32}$/i.test(site.webAnalytics))throw Error('Web Analytics 采集标识格式错误')
+    const origin=new URL(site.url).origin
+    beacon=`<script>if(location.origin===${JSON.stringify(origin)}){
+      const beacon=document.createElement('script')
+      beacon.type='module'
+      beacon.src='https://static.cloudflareinsights.com/beacon.min.js'
+      beacon.dataset.cfBeacon='{"token":"${site.webAnalytics}"}'
+      document.body.append(beacon)
+    }</script>`
+  }
   const name=e(siteName)
   const year=new Date().getFullYear()
   const start=Number(site.copyrightStart)||year
@@ -184,7 +196,7 @@ ${toc?'<link rel="stylesheet" href="katex.min.css">':''}<link rel="stylesheet" h
 <main><header class="${file==='index.html'?'home-head':''}"><h1>${e(title)}</h1>${count?'<div class="counts">'+count+'</div>':''}<button id="search" aria-label="搜索专栏或文章">${icon('search')}<span>搜索</span><kbd>Ctrl K</kbd></button></header>
 ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+directory(toc)+'</details>':''}${content}${footer}</main>
 <dialog><div>${icon('search')}<input placeholder="搜索专栏名或文章标题" aria-label="关键词"><button onclick="this.closest('dialog').close()">关闭</button></div><section><p hidden>没有匹配的内容</p></section></dialog>
-<script src="search.js"></script><script src="ui.js"></script></body></html>`)
+<script src="search.js"></script><script src="ui.js"></script>${beacon}</body></html>`)
   }
   cards=columns(posts,page,site.pagination)
   const notes=require('markdown-it')({html:false,breaks:true})

@@ -308,6 +308,10 @@ async function handle(req,res,rebuild){
     if(req.method!=='POST'||req.headers.origin!=='http://'+req.headers.host||req.headers['x-blog-manager']!=='1')throw Error('无效请求')
     const {raw,files}=await parseForm(req)
     const d=JSON.parse(raw)
+    if(d.action==='analytics'){
+      const site=yaml.parse(read('site.yaml'))
+      return send('application/json',JSON.stringify(await require('./analytics')(d,new URL(site.url).hostname)))
+    }
     if(d.action==='summary')return send('application/json',JSON.stringify(await require('./publish').summary()))
     if(d.action==='publish'||d.action==='status'){
       const publisher=require('./publish')

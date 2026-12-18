@@ -121,10 +121,28 @@ dialog.review{max-height:88dvh;overflow:auto}
 .increments .part>span:focus-within{border-color:var(--accent)}
 @media(max-width:1150px){.topbar{flex-wrap:wrap}.tabs{order:3;width:100%;justify-content:space-between;gap:6px}}
 @media(max-width:480px){.increments{gap:5px}.increments button{padding:8px 5px}.review{padding:16px}.tabs button{font-size:13px}}
+.tabs{flex-wrap:wrap}
+#analytics .bar{flex-wrap:wrap}
+#analytics select{width:auto;margin:0}
+#statsSettings{padding:20px;border-radius:8px;margin-top:24px}
+#statsSettings .buttons{flex-wrap:wrap}
+#analytics summary{cursor:pointer}
+#analytics label{margin:15px 0}
+#analytics a{color:var(--accent)}
+#statsCards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:20px 0}
+#statsCards div,#trend{background:var(--soft);border-radius:9px;padding:16px}
+#statsCards b{display:block;font-size:clamp(19px,3vw,30px);font-variant-numeric:tabular-nums}
+#trend{display:flex;gap:1%;align-items:end;height:180px;margin:14px 0 0}
+#trend span{flex:1;background:var(--accent);border-radius:3px 3px 0 0;min-height:2px}
+#trend span:hover,#trend span:focus{opacity:.65}
+#analytics h4{margin-top:24px}
+#statsHint{margin-top:8px}
+#statsStatus:empty{display:none}
+@media(max-width:560px){#statsCards div{padding:10px 6px;font-size:12px}.tabs{gap:4px}}
 </style>
 <div class="topbar">
 <a class="brand" href="/" target="_blank">BRAND_MARK</a>
-<div class="tabs"><button data-tab="articles" class="selected">文章管理</button><button data-tab="columns">专栏管理</button><button data-tab="labels">标签管理</button><button data-tab="settings">网站设置</button></div>
+<div class="tabs"><button data-tab="articles" class="selected">文章管理</button><button data-tab="columns">专栏管理</button><button data-tab="labels">标签管理</button><button data-tab="analytics">访问统计</button><button data-tab="settings">网站设置</button></div>
 <div class="buttons"><button id="theme">SUN_ICON MOON_ICON<span></span></button><a href="/" target="_blank">本地博客 ↗</a><button class="primary" id="publish" title="发布已保存的内容，草稿不会公开">发布更新</button></div></div>
 <div class="workspace">
 <div class="release"><span id="report" role="status"></span><a id="online" hidden target="_blank" rel="noopener"></a></div>
@@ -166,6 +184,23 @@ dialog.review{max-height:88dvh;overflow:auto}
 <section class="panel" id="labels" hidden><h2>标签管理</h2>
 <div class="bar tools"><label>新标签名<input id="newTag"></label><button id="renameTag" class="outline">重命名</button><label>目标标签<select id="mergeTo"></select></label><button id="merge" class="outline">合并标签</button></div>
 <div id="tagList"></div><div id="tagged"></div></section>
+<section class="panel" id="analytics" hidden>
+<div class="bar"><h2>访问统计</h2><div class="buttons">
+<select id="statsDays" aria-label="统计周期"><option value="1">今天</option><option value="7" selected>近 7 天</option><option value="30">近 30 天</option></select>
+<button class="outline" id="refreshStats">刷新</button></div></div>
+<p class="muted" role="status" id="statsStatus"></p>
+<div id="statsBody" hidden>
+<div id="statsCards"></div>
+<h4>每日浏览量</h4><div id="trend"></div><div class="muted" id="statsHint"></div>
+<h4>文章浏览量</h4><div id="statsPosts"></div>
+<h4>访客地区 · 按浏览量</h4><div id="statsRegions"></div>
+</div>
+<details id="statsSettings"><summary>连接设置</summary>
+<label>Account ID<input id="statsAccount" autocomplete="off" spellcheck="false"></label>
+<label>只读 API Token<input type="password" id="statsToken" autocomplete="new-password"></label>
+<div class="buttons"><button class="primary" id="connectStats">验证并连接</button><button id="forgetStats">断开连接</button></div>
+</details>
+</section>
 <section class="panel" id="settings" hidden>
 <div class="bar"><h2>版本管理 <span class="version-badge" id="currentVersion"></span></h2><a href="/versions.html" target="_blank">查看更新日志 ↗</a></div>
 <p class="muted">在「发布更新」中开启「发布新版本」即可升级。已记录的版本号和日期不可更改。</p>
@@ -231,6 +266,63 @@ async function api(action,extra={},files=new Map()){
  if(!res.ok)throw Object.assign(Error(data.error),data)
  return data
 }
+function renderStats({daily,paths,countries}){
+ const fmt=n=>n.toLocaleString('zh-CN')
+ const sum=key=>daily.reduce((n,r)=>n+r[key],0)
+ $('statsCards').replaceChildren(...[['今日浏览量',daily.at(-1).views],['期间浏览量',sum('views')],['期间访问次数',sum('visits')]].map(([title,n])=>{
+   const card=el('div',title);card.append(el('b',fmt(n)));return card
+ }))
+ const peak=Math.max(1,...daily.map(r=>r.views))
+ const hint=daily[0].date+' 至 '+daily.at(-1).date+' · UTC'
+ $('statsHint').textContent=hint
+ $('trend').replaceChildren(...daily.map(({date,views})=>{
+   const bar=el('span')
+   bar.style.height=views/peak*100+'%';bar.tabIndex=0
+   bar.title=date+' · '+fmt(views)+' 次浏览'
+   bar.setAttribute('aria-label',bar.title)
+   bar.onfocus=bar.onmouseenter=()=>{$('statsHint').textContent=bar.title}
+   bar.onblur=bar.onmouseleave=()=>{$('statsHint').textContent=hint}
+   return bar
+ }))
+ const totals=new Map()
+ for(const [path,n] of paths){
+   const key=path.replace(/^\//,'').replace(/\/$/,'').replace(/\.html$/,'')
+   totals.set(key,(totals.get(key)||0)+n)
+ }
+ function rows(id,items){
+   $(id).replaceChildren(...items.map(([name,n])=>{
+     const row=el('div',null,'item')
+     row.append(el('span',name,'grow'),el('b',n==null?'—':fmt(n)))
+     return row
+   }))
+   if(!items.length)$(id).textContent='暂无数据'
+ }
+ rows('statsPosts',state.list.filter(p=>!p.cfg.draft).map(p=>[
+   [p.cfg.column,p.cfg.title].filter(Boolean).join('：'),totals.get(p.url.replace(/\.html$/,''))??(paths.length>=1000?null:0)
+ ]).sort((a,b)=>b[1]-a[1]))
+ const regions=new Intl.DisplayNames(['zh-CN'],{type:'region'})
+ rows('statsRegions',countries.map(([code,n])=>[/^[A-Z]{2}$/.test(code)?regions.of(code):code||'未知',n]))
+ $('statsBody').hidden=false
+}
+async function loadStats(extra={}){
+ const status=$('statsStatus'),settings=$('statsSettings')
+ $('analytics').inert=true
+ $('statsBody').hidden=true
+ status.textContent='正在查询…'
+ try{
+   const data=await api('analytics',{days:Number($('statsDays').value),...extra})
+   $('statsAccount').value=data.account||''
+   settings.open=!data.daily
+   $('forgetStats').hidden=!data.daily
+   status.textContent=''
+   $('connectStats').textContent=data.daily?'更换令牌':'验证并连接'
+   if(data.daily)renderStats(data)
+ }catch(e){status.textContent=e.message;settings.open=true;$('forgetStats').hidden=false}
+ finally{$('analytics').inert=false;$('statsToken').value=''}
+}
+$('statsDays').onchange=$('refreshStats').onclick=()=>loadStats()
+$('connectStats').onclick=()=>loadStats({account:$('statsAccount').value,token:$('statsToken').value})
+$('forgetStats').onclick=()=>loadStats({disconnect:true})
 let historyList=[],selectedVersion
 function loadNotes(){
  selectedVersion=historyList.find(item=>item.version===$('versionList').value)
@@ -612,6 +704,7 @@ function switchTab(next){
  if(tab==='articles')edit()
  if(tab==='columns')showSeries()
  if(tab==='labels')showTags()
+ if(tab==='analytics')loadStats()
  if(tab==='settings')showVersions()
 }
 for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>switchTab(b.dataset.tab)

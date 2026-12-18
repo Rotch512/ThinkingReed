@@ -1,5 +1,6 @@
 name: Thinking Reed
 url: https://thinkingreed.rotch.workers.dev
+webAnalytics: "214521c7811d4ddab29c6be866fc6b31" # 公开采集标识，留空关闭
 accentLetter: R
 author: Rotch
 license: "BY-NC-SA-NOCLAUDE-1.0"
