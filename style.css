@@ -46,8 +46,9 @@ h3 small{color:var(--mut);font-size:11px;letter-spacing:2px}
 article{max-width:820px;line-height:2;font-size:17px;overflow-wrap:break-word;line-break:strict;word-break:normal}
 article :is(pre,code,.katex){line-break:auto}
 article :is(a,code){overflow-wrap:anywhere}
-article .punct-group{white-space:nowrap;overflow-wrap:normal}
-article .punct-group :is(.katex-html,code){white-space:normal}
+article .punct-group{display:inline-block;white-space:nowrap;overflow-wrap:normal;text-indent:0}
+article .punct-group:has(>code){max-width:100%}
+article .punct-group>code{white-space:normal}
 .paper-figure{display:block;text-indent:0;text-align:center;margin:1em 0 24px}
 .paper-figure img{display:block;margin:auto}
 .figure-label{display:block;margin-top:8px;font-size:.85em;line-height:1.6;color:var(--mut)}
