@@ -183,6 +183,24 @@ if(article?.querySelector('img')){
   }
 }
 if(article){
+  // The static fallback keeps the whole equation with its punctuation.
+  // Restore KaTeX's earlier break points, leaving the final base and the
+  // punctuation in a single atomic inline box. Keep MathML intact.
+  for(const group of article.querySelectorAll('.punct-group > eq:first-child')){
+    const visual=group.querySelector('.katex > .katex-html')
+    if(!visual||visual.childElementCount<2)continue
+    const last=visual.lastElementChild
+    if(!last.classList.contains('base'))continue
+    const box=group.parentElement
+    const tail=group.cloneNode(false)
+    const katex=visual.parentElement.cloneNode(false)
+    const fragment=visual.cloneNode(false)
+    fragment.append(last)
+    katex.append(fragment)
+    tail.append(katex)
+    box.before(group)
+    box.prepend(tail)
+  }
   const displays=[...article.querySelectorAll('eqn > .katex-display')]
   const runs=[...article.querySelectorAll('eq .katex-html > .base')]
   function layoutMath(){
@@ -195,7 +213,9 @@ if(article){
         const style=getComputedStyle(parent)
         widths.set(parent,parent.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight))
       }
-      const available=widths.get(parent),natural=run.getBoundingClientRect().width
+      const mark=run.closest('.punct-group')?.querySelector('.end-mark')
+      const available=widths.get(parent)-(mark?.getBoundingClientRect().width||0)
+      const natural=run.getBoundingClientRect().width
       if(available>0&&natural>available)adjustments.push([run,available*.96/natural])
     }
     const wide=displays.map(d=>d.getBoundingClientRect().width>d.parentElement.getBoundingClientRect().width)

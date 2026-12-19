@@ -43,11 +43,16 @@ md.core.ruler.push('punctuation',state=>{
       const mark=t.content.trimStart().match(closing)?.[0]
       if(!i||!mark)continue
       let j=i-1
-      if(children[j].type==='softbreak')j--
-      if(j<0||children[j].type==='hardbreak')continue
+      // Markdown may insert empty text tokens around **...** and links.
+      while(j>=0&&(children[j].nesting===-1||children[j].type==='softbreak'||
+        children[j].type==='text'&&!children[j].content.trim()))j--
+      if(j<0||children[j].type==='hardbreak'||children[j].nesting===1)continue
       const prev=children[j]
       if(mark.charCodeAt(0)<128&&(i-j>1||/^\s/.test(t.content)))continue
-      if(i-j>1)children[i-1].hidden=true
+      for(let k=j+1;k<i;k++){
+        if(children[k].type==='softbreak')children[k].hidden=true
+        if(children[k].type==='text')children[k].content=''
+      }
       t.content=t.content.trimStart()
       if(prev.type==='text')prev.content=prev.content.trimEnd()
       if(prev.type.startsWith('math_inline')||prev.type==='code_inline'){
@@ -72,7 +77,7 @@ for(const name of Object.keys(md.renderer.rules).filter(n=>n.startsWith('math_in
     const html=render(tokens,i,...args)
     const mark=tokens[i].meta?.trailingMark
     if(!mark)return html
-    return '<span class="punct-group">'+html+mark+'</span>'
+    return '<span class="punct-group">'+html+'<span class="end-mark">'+mark+'</span></span>'
   }
 }
 // Allow display math immediately after a paragraph, without rewriting fenced code.
