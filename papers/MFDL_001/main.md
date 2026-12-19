@@ -228,7 +228,7 @@ $$
 于是对模型的训练便可以转化为最小化 $\Lambda(\boldsymbol{\theta})$ 的优化问题，即：
 $$
 \begin{align}
-\boldsymbol{\theta}^* = \underset{\boldsymbol{\theta} \in \boldsymbol{\Theta}}{\operatorname{argmin}} \, \Lambda(\boldsymbol{\theta}).
+\boldsymbol{\theta}^* \in \underset{\boldsymbol{\theta} \in \boldsymbol{\Theta}}{\operatorname{argmin}} \, \Lambda(\boldsymbol{\theta}).
 \end{align}
 $$
 优化问题的发展成熟度极高，为深度学习的训练提供了基础．一般地，若 $\Lambda(\boldsymbol{\theta})$ 对 $\boldsymbol{\theta}$ 可微，则可以从某个初始值 $\boldsymbol{\theta}_0$ 出发，沿着 $\Lambda$ 的负梯度方向一步步调整：
@@ -296,7 +296,7 @@ $$
 最大似然希望找到使该乘积最大的参数，即：
 $$
 \begin{align}
-\boldsymbol{\theta}^* = \underset{\boldsymbol{\theta} \in \boldsymbol{\Theta}}{\operatorname{argmax}} \mathcal{L}(\boldsymbol{\theta}).
+\boldsymbol{\theta}^* \in \underset{\boldsymbol{\theta} \in \boldsymbol{\Theta}}{\operatorname{argmax}} \mathcal{L}(\boldsymbol{\theta}).
 \end{align}
 $$
 对 $\mathcal{L}(\boldsymbol{\theta})$ 取对数（把乘积变成求和），再改变符号并除以 $M$，就转化为最小化问题：
@@ -331,7 +331,7 @@ $$
 $$
 ::: remark
 
-此处要求 $\sum\limits_{k = 1}^{K} \widehat{y} = 1$，设模型在概率归一化之前的输出为 $\boldsymbol{z} = (z_1, \dots, z_K)^{\mathrm{T}} \in \mathbb{R}^K$，则：
+此处要求 $\sum\limits_{k = 1}^{K} \widehat{y} = 1$，可以通过 Softmax 函数进行归一化：设模型在概率归一化之前的输出为 $\boldsymbol{z} = (z_1, \dots, z_K)^{\mathrm{T}} \in \mathbb{R}^K$，则：
 $$
 \begin{align}
 \widehat{y}_k = \dfrac{\mathrm{e}^{z_k}}{\sum\limits_{j = 1}^{K} \mathrm{e}^{z_j}},

@@ -33,12 +33,4 @@
 !/papers/*/main.md
 !/papers/*/config.yaml
 !/papers/*/src/
-/papers/*/src/**
-!/papers/*/src/**/
-!/papers/*/src/**/*.[pP][nN][gG]
-!/papers/*/src/**/*.[jJ][pP][gG]
-!/papers/*/src/**/*.[jJ][pP][eE][gG]
-!/papers/*/src/**/*.[gG][iI][fF]
-!/papers/*/src/**/*.[sS][vV][gG]
-!/papers/*/src/**/*.[wW][eE][bB][pP]
-!/papers/*/src/**/*.[aA][vV][iI][fF]
+!/papers/*/src/**

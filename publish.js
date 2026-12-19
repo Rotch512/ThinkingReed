@@ -24,11 +24,20 @@ function subject(category,reason='',version){
   const stamp=new Date(Date.now()+8*3600000).toISOString().slice(0,19).replace(/[-:]/g,'').replace('T','_')
   return stamp+' [v'+version+'] ['+category+']'+(reason.trim()?' '+reason.trim():'')
 }
+const sources=':(glob)papers/*/src/**'
+async function stageAll(stage){
+  await stage('add','-A','--','.')
+  // A nested .gitignore in a sample project may exclude part of the article.
+  if(await stage('ls-files','--others','--ignored','--exclude-standard','-z','--',sources))
+    await stage('add','-f','--',sources)
+}
 async function summary(){
   const diff=(await git('diff','HEAD','--name-status','--no-renames','-z')).split('\0')
   const changes=new Map()
   for(let i=0;i+1<diff.length;i+=2)changes.set(diff[i+1],diff[i])
   for(const file of (await git('ls-files','--others','--exclude-standard','-z')).split('\0'))
+    if(file)changes.set(file,'A')
+  for(const file of (await git('ls-files','--others','--ignored','--exclude-standard','-z','--',sources)).split('\0'))
     if(file)changes.set(file,'A')
   const papers=new Map(),site=[0,0,0]
   const index=kind=>kind==='A'?0:kind==='D'?2:1
@@ -59,7 +68,7 @@ async function pushRelease(next,message,site){
     fs.writeFileSync(dir+'/history',require('yaml').stringify(next))
     const blob=await git('hash-object','-w',dir+'/history')
     await stage('read-tree',old)
-    await stage('add','-A','--','.')
+    await stageAll(stage)
     await stage('update-index','--add','--cacheinfo','100644,'+blob+',versions.yaml')
     const tree=await stage('write-tree')
     const sha=await git('commit-tree',tree,'-p',old,'-m',message)
@@ -99,7 +108,7 @@ async function publish({category,reason,fingerprint,release}={}){
     await task.catch(e=>{throw Error('构建失败，未上传。'+(e.stderr||e.message).slice(0,350))})
     if((await summary()).fingerprint!==fingerprint)throw Error('构建期间文件列表已变化，请重新确认发布')
     if(release)return await pushRelease(next,message,site)
-    await git('add','-A','--','.')
+    await stageAll(git)
     const files=(await git('diff','--cached','--name-only','--no-renames','-z')).split('\0').filter(Boolean)
     if(files.length)await git('commit','-m',message)
     const sha=await git('rev-parse','HEAD')

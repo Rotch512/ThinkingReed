@@ -154,8 +154,8 @@ function group(list,column){
   return list.filter(p=>p.cfg.column===column).sort((a,b)=>(a.cfg.order??Infinity)-(b.cfg.order??Infinity)||a.cfg.created.localeCompare(b.cfg.created))
 }
 function uploadPath(rel){
-  if(typeof rel!=='string'||!rel.startsWith('src/')||!image.test(rel)||
-    rel.split('/').some(s=>!s||/[. ]$|[\\:*?"<>|\x00-\x1f]|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s)))throw Error('图片路径无效')
+  if(typeof rel!=='string'||!rel.startsWith('src/')||
+    rel.split('/').some(s=>!s||/^\.git$|[. ]$|[\\:*?"<>|\x00-\x1f]|^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i.test(s)))throw Error('资源路径无效：'+rel)
   return rel
 }
 function save(data,uploads=[]){
@@ -173,12 +173,13 @@ function save(data,uploads=[]){
   const cfg=normalize({...data.cfg,title:data.cfg.title||(!current?titleOf(data.text):''),created:data.cfg.created||(!current?today():'')},path.join(dir,'main.md'))
   cfg.order=cfg.column&&current?.cfg.column===cfg.column?current.cfg.order:next(list,cfg.column)
   const additions=[],seen=new Set()
+  if(uploads.length!==(data.paths?.length||0))throw Error('上传文件不完整，请重新选择')
   for(const [i,buffer] of uploads.entries()){
     const rel=uploadPath(data.paths[i])
     const key=rel.toLowerCase(),existing=files.find(f=>f.toLowerCase()===key)
-    if(seen.has(key)||existing&&existing!==rel)throw Error('图片重名或大小写不一致：'+rel)
+    if(seen.has(key)||existing&&existing!==rel)throw Error('文件重名或大小写不一致：'+rel)
     seen.add(key)
-    if(!existing)files.push(rel)
+    if(!existing&&image.test(rel))files.push(rel)
     additions.push([rel,buffer])
   }
   if(cfg.cover&&!files.includes(cfg.cover))throw Error('请选择有效封面')
@@ -278,13 +279,13 @@ function parseForm(req){
       files.push(null)
       file.on('data',b=>{
         total+=b.length
-        if(total>256*1024*1024)reject(Error('单次图片上传超过 256 MB'))
+        if(total>256*1024*1024)reject(Error('单次上传超过 256 MB'))
         else parts.push(b)
       })
       file.on('end',()=>{files[index]=Buffer.concat(parts)})
       file.on('error',reject)
     })
-    parser.on('filesLimit',()=>reject(Error('图片超过 1000 张')))
+    parser.on('filesLimit',()=>reject(Error('单次上传超过 1000 个文件')))
     parser.on('error',reject)
     parser.on('close',()=>resolve({raw,files}))
     req.pipe(parser)
@@ -293,6 +294,7 @@ function parseForm(req){
 function thumbnail(req,res){
   const params=new URL(req.url,'http://localhost').searchParams
   const id=params.get('id'),rel=uploadPath(params.get('path'))
+  if(!image.test(rel))throw Error('仅允许预览图片')
   if(!fs.readdirSync('papers',{withFileTypes:true}).some(d=>d.isDirectory()&&d.name===id))throw Error('文章不存在')
   const dir=fs.realpathSync(path.join('papers',id)),file=fs.realpathSync(path.join(dir,rel))
   if(!file.startsWith(dir+path.sep))throw Error('图片路径无效')
