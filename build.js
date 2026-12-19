@@ -45,7 +45,7 @@ function size(value,fallback){
 function pageUrl(base,n){
   return n===1?base:base.replace('.html','-page-'+n+'.html')
 }
-function paginate(page,base,title,items,perPage,render){
+function paginate(page,base,title,items,perPage,render,count=items.length+' 篇文章'){
   const total=Math.max(1,Math.ceil(items.length/perPage))
   for(let n=1;n<=total;n++){
     const href=i=>pageUrl(base,i)
@@ -57,16 +57,23 @@ function paginate(page,base,title,items,perPage,render){
       ${numbers}
       ${n<total?`<a rel="next" href="${href(n+1)}">下一页 →</a>`:'<span>下一页 →</span>'}
     </div>`
-    page(href(n),title,render(items.slice((n-1)*perPage,n*perPage))+pager,null,items.length+(base==='columns.html'?' 个专栏':' 篇文章'))
+    page(href(n),title,render(items.slice((n-1)*perPage,n*perPage))+pager,null,count)
   }
 }
 function columns(posts,page,settings={}){
   const perPage=size(settings.columns,6)
   const groups=new Map()
+  const loose=[]
   for(const p of posts){
-    if(!p.column) continue
+    if(!p.column){loose.push(p);continue}
     if(!groups.has(p.column)) groups.set(p.column,[])
     groups.get(p.column).push(p)
+  }
+  function collection(name,list,url,i){
+    const back=pageUrl('columns.html',Math.floor(i/perPage)+1)
+    paginate(page,url,name,list,size(settings.columnPosts,10),part=>'<a class="back" href="'+back+'">← 全部专栏</a>'+rows(part))
+    return `<a class="collection" href="${url}" data-tone="${list[0].tone}">
+      <strong>${e(name)}</strong><div>${list.length} 篇文章 ${icon('arrow')}</div></a>`
   }
   const cards=[...groups].map(([name,list],i)=>{
     list.sort((a,b)=>a.order-b.order||a.date.localeCompare(b.date))
@@ -74,13 +81,11 @@ function columns(posts,page,settings={}){
       p.adjacent=[list[j-1],list[j+1]].map((neighbor,k)=>neighbor?
         '<a rel="'+(k?'next':'prev')+'" href="'+neighbor.url+'"><small>'+(k?'下一篇 →':'← 上一篇')+'</small>'+e(neighbor.title)+'</a>':'').join('')
     })
-    const url=list[0].columnUrl
-    const back=pageUrl('columns.html',Math.floor(i/perPage)+1)
-    paginate(page,url,name,list,size(settings.columnPosts,10),part=>'<a class="back" href="'+back+'">← 全部专栏</a>'+rows(part))
-    return `<a class="collection" href="${url}" data-tone="${list[0].tone}">
-      <strong>${e(name)}</strong><div>${list.length} 篇文章 ${icon('arrow')}</div></a>`
+    return collection(name,list,list[0].columnUrl,i)
   })
-  paginate(page,'columns.html','专栏',cards,perPage,part=>part.length?'<section class="shelf">'+part.join('')+'</section>':'<p>暂无专栏</p>')
+  // scan() already orders posts by creation date, newest first.
+  const shelf=loose.length?cards.concat(collection('散篇杂记',loose,'column-misc.html',cards.length)):cards
+  paginate(page,'columns.html','专栏',shelf,perPage,part=>part.length?'<section class="shelf">'+part.join('')+'</section>':'<p>暂无专栏</p>',cards.length+' 个专栏')
   return cards
 }
 
@@ -235,7 +240,7 @@ ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+director
   for(const [file,input] of assets) fs.copyFileSync(input,out+'/'+file)
   for(const [file,html] of pages) fs.writeFileSync(out+'/'+file,html)
   for(const file of fs.readdirSync(out)){
-    if(/^(?:(?:(?:post|column|tag)-[a-f0-9]{20}|archive|columns)(?:-page-\d+)?\.html|img-[a-f0-9]{20}\.\w+|about\.html)$/.test(file)
+    if(/^(?:(?:(?:post|column|tag)-[a-f0-9]{20}|archive|columns|column-misc)(?:-page-\d+)?\.html|img-[a-f0-9]{20}\.\w+|about\.html)$/.test(file)
       && !pages.has(file) && !assets.has(file)) fs.unlinkSync(out+'/'+file)
   }
   return pages.size
