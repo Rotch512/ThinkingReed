@@ -30,12 +30,50 @@ md.renderer.rules.image=(function(render){
     return '<span class="paper-figure" role="figure">'+image+'<span class="figure-label"><span>图 '+env.figure+'</span>'+(alt?'　'+alt:'')+'</span></span>'
   }
 })(md.renderer.rules.image)
+// Keep closing punctuation with the inline object. A word joiner alone
+// does not reliably bind an inline-block (e.g. the last KaTeX base).
+const closing=/^[，。；：！？、）》〉】〕］｝」』”’…),.;:!?\]]+/u
+md.core.ruler.push('punctuation',state=>{
+  for(const {children} of state.tokens){
+    if(!children)continue
+    for(let i=0;i<children.length;i++){
+      const t=children[i]
+      if(t.type!=='text')continue
+      t.content=t.content.replace(/(\S)[ \t　]+(?=[，。；：！？、）》〉】〕］｝」』”’…])/gu,'$1')
+      const mark=t.content.trimStart().match(closing)?.[0]
+      if(!i||!mark)continue
+      let j=i-1
+      if(children[j].type==='softbreak')j--
+      if(j<0||children[j].type==='hardbreak')continue
+      const prev=children[j]
+      if(mark.charCodeAt(0)<128&&(i-j>1||/^\s/.test(t.content)))continue
+      if(i-j>1)children[i-1].hidden=true
+      t.content=t.content.trimStart()
+      if(prev.type==='text')prev.content=prev.content.trimEnd()
+      if(prev.type.startsWith('math_inline')||prev.type==='code_inline'){
+        prev.meta={...prev.meta,trailingMark:mark}
+        t.meta={...t.meta,skipMark:mark.length}
+      }
+    }
+  }
+})
+const renderBreak=md.renderer.rules.softbreak
+md.renderer.rules.softbreak=(tokens,i,...args)=>tokens[i].hidden?'':renderBreak(tokens,i,...args)
 const renderText=md.renderer.rules.text
 md.renderer.rules.text=(tokens,i,...args)=>{
-  const text=renderText(tokens,i,...args).replace(/……|——/g,pair=>pair[0]+'\u2060'+pair[1])
-  if(tokens[i-1]?.type.startsWith('math_inline')&&/^[，。；：！？、）》】”’.,;:!?]/.test(text))
-    return '\u2060'+text
-  return text
+  const text=renderText(tokens,i,...args).slice(tokens[i].meta?.skipMark||0)
+    .replace(/……|——/g,pair=>pair[0]+'\u2060'+pair[1])
+    .replace(/([\p{Script=Han}\p{N}])([）》〉】〕］｝」』”’)][，。；：！？、）》〉】〕］｝」』”’)]*)/gu,'<span class="punct-group">$1$2</span>')
+  return i&&closing.test(text)?'\u2060'+text:text
+}
+for(const name of Object.keys(md.renderer.rules).filter(n=>n.startsWith('math_inline')||n==='code_inline')){
+  const render=md.renderer.rules[name]
+  md.renderer.rules[name]=(tokens,i,...args)=>{
+    const html=render(tokens,i,...args)
+    const mark=tokens[i].meta?.trailingMark
+    if(!mark)return html
+    return '<span class="punct-group">'+html+mark+'</span>'
+  }
 }
 // Allow display math immediately after a paragraph, without rewriting fenced code.
 md.block.ruler.at('math_block', math.block(math.rules.dollars.block.find(r=>r.name==='math_block')),
@@ -84,7 +122,7 @@ function config(file) {
 }
 const hash = s => crypto.createHash('sha256').update(s).digest('hex').slice(0,20)
 const plain = token => token.children.map(t=>t.content).join('').trim()
-function paper(folder, assets, preview) {
+function paper(folder, assets, preview, repository) {
   const dir = path.join('papers',folder)
   const file = path.join(dir,'main.md')
   if (!fs.existsSync(file)) return
@@ -124,9 +162,19 @@ function paper(folder, assets, preview) {
       const url=t.attrGet(attr)
       if(!url || /^(?:[a-z]+:|\/|#)/i.test(url)) continue
       let decoded
-      try {decoded=decodeURIComponent(url)} catch {continue}
+      const [,pathname,suffix]=url.match(/^([^?#]*)(.*)$/)
+      try {decoded=decodeURIComponent(pathname)} catch {continue}
       const result=asset(decoded)
-      if(result) t.attrSet(attr,result)
+      if(result) t.attrSet(attr,result+suffix)
+      else if(repository&&attr==='href'){
+        const rel=path.posix.normalize(decoded.replaceAll('\\','/'))
+        if(!rel.startsWith('src/')||rel.includes('\0'))continue
+        const input=path.join(dir,rel)
+        if(!fs.statSync(input,{throwIfNoEntry:false})?.isFile()||
+          !fs.realpathSync(input).startsWith(fs.realpathSync(dir)+path.sep))continue
+        const target=[folder,...rel.split('/')].map(encodeURIComponent).join('/')
+        t.attrSet(attr,repository.replace(/\/$/,'')+'/blob/main/papers/'+target+suffix)
+      }
     }
   })
   const words=text.join(' ').match(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]|[\p{Script=Latin}\d]+|\p{L}/gu)
@@ -147,7 +195,7 @@ function scan(preview=false){
   const posts=fs.readdirSync('papers',{withFileTypes:true}).filter(d=>d.isDirectory())
     .map(d=>{
       mathOptions.macros={...site.mathMacros}
-      return paper(d.name,assets,preview)
+      return paper(d.name,assets,preview,site.repository)
     }).filter(Boolean)
     .sort((a,b)=>b.date.localeCompare(a.date)||a.title.localeCompare(b.title,'zh'))
   return {posts,assets,site}

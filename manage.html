@@ -386,7 +386,7 @@ $('publish').onclick=async()=>{
      $('changes').append(row)
    }
    const changed=[...counts,...site].some(Boolean)
-   $('pendingNote').textContent=pending?'另有 '+pending+' 条本地提交待上传，沿用原提交记录。':'每篇文章的正文、配置和配图合并计数。'
+   $('pendingNote').textContent=pending?'另有 '+pending+' 条本地提交待上传，沿用原提交记录。':'每篇文章的正文、配置和全部 src 文件合并计数。'
    $('bump').checked=false
    $('baseVersion').textContent='当前 v'+version
    const currentParts=version.split('.').map(Number)
@@ -483,7 +483,7 @@ window.onbeforeunload=e=>{if(dirty){e.preventDefault();e.returnValue=''}}
 function edit(p=null){
  form.reset();current=p;dirty=false;fileText='';uploads.clear();coverUpload=null
  $('md').querySelector('span').textContent=p?'替换 Markdown 正文':'选择 Markdown'
- $('src').querySelector('span').textContent=p?'更新配图（同名替换）':'选择 src 文件夹'
+ $('src').querySelector('span').textContent=p?'更新 src（同名替换）':'选择 src 文件夹'
  $('mode').textContent=p?'编辑文章':'导入文章'
  $('remove').hidden=$('preview').hidden=!p
  $('dateNote').hidden=true
@@ -535,7 +535,7 @@ function preview(){
 function covers(rel){
  const input=$('cover')
  input.replaceChildren(new Option('全站默认封面',''))
- for(const f of new Set([...(current?.files||[]),...uploads.keys()]))input.add(new Option(f,f))
+ for(const f of new Set([...(current?.files||[]),...uploads.keys()]))if(image.test(f))input.add(new Option(f,f))
  if(coverUpload)input.add(new Option(coverUpload.file.name,coverUpload.rel))
  input.value=rel||'';if(input.selectedIndex<0)input.selectedIndex=0
  preview()
@@ -558,10 +558,10 @@ async function choose(kind,entries){
    }
    $('md').querySelector('span').textContent=file.name
  }else if(kind==='src'){
-   const found=entries.filter(x=>image.test(x.file.name))
-   if(!found.length)throw Error('文件夹内没有可用图片')
-   uploads=new Map(found.map(x=>['src/'+x.path.replace(/^[^/]+\//,''),x.file]))
-   $('src').querySelector('span').textContent='已选择 '+uploads.size+' 张图片'
+   const selected=new Map(entries.map(x=>['src/'+x.path.replace(/^[^/]+\//,''),x.file]))
+   if(selected.size!==entries.length)throw Error('存在重复路径，请重新选择 src 文件夹')
+   uploads=selected
+   $('src').querySelector('span').textContent='已选择 '+uploads.size+' 个文件'
    covers($('cover').value)
  }else{
    const file=entries[0].file

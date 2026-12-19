@@ -1,0 +1,19 @@
+title: "第二章 回归"
+subtitle: ""
+author: "Rotch"
+
+created: "2026-12-18"
+published: "2026-12-18"
+updated: "2026-12-18"
+
+column: "深度学习的数学原理"
+order: 2
+tags: ["深度学习"]
+
+description: "本章从线性回归出发，介绍最小二乘法及梯度下降法的求解过程与收敛性质，进一步讨论基函数、多输入多输出回归以及最小二乘问题的几何解释与伪逆求解。最后，从概率视角揭示平方误差与最大似然估计的联系，并探讨不同误差函数对回归任务最优预测的影响。"
+cover: "src/cover-0fba0da2-cc30-4b96-a6cd-6bf35eff4b40.png"
+coverFocus: "center"
+license: "BY-NC-SA-NOCLAUDE-1.0"
+
+draft: false
+pinned: false
