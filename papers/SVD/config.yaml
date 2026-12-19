@@ -1,0 +1,19 @@
+title: "奇异值分解与 Moore-Penrose 广义逆"
+subtitle: ""
+author: "Rotch"
+
+created: "2026-12-20"
+published: "2026-12-20"
+updated: "2026-12-20"
+
+column: ""
+order: null
+tags: ["线性代数"]
+
+description: "本文系统性阐述了奇异值、奇异向量与奇异值分解的相关定义与定理，并介绍了 Moore-Penrose 广义逆及其应用。"
+cover: ""
+coverFocus: "center"
+license: "BY-NC-SA-NOCLAUDE-1.0"
+
+draft: false
+pinned: false
