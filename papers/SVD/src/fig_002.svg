@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="354" viewBox="0 0 960 354">
+  <title>Four fundamental subspaces and their mappings</title>
+  <defs>
+    <marker id="blue" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#35618D"/></marker>
+    <marker id="teal" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L9 4.5L0 9Z" fill="#328276"/></marker>
+    <style>
+      .label{font-family:Arial,"DejaVu Sans",sans-serif;fill:#344054;font-size:17px;text-anchor:middle}
+      .math{font-family:"STIX Two Math","Cambria Math","DejaVu Sans",serif;fill:#344054;text-anchor:middle}
+      .small{font-family:Arial,"DejaVu Sans",sans-serif;fill:#667085;font-size:14px;text-anchor:middle}
+    </style>
+  </defs>
+  <rect width="960" height="354" fill="white"/>
+  <rect x="18" y="15" width="278" height="324" rx="12" fill="#F9FAFB" stroke="#D7DFE6" stroke-width="1.3"/>
+  <rect x="664" y="15" width="278" height="324" rx="12" fill="#F9FAFB" stroke="#D7DFE6" stroke-width="1.3"/>
+  <text x="157" y="46" class="label" font-weight="600">Domain <tspan class="math" font-size="20">ℝⁿ</tspan></text>
+  <text x="803" y="46" class="label" font-weight="600">Codomain <tspan class="math" font-size="20">ℝᵐ</tspan></text>
+  <rect x="35" y="63" width="244" height="120" rx="7" fill="#E8F0F8" stroke="#7898B7" stroke-width="1.2"/>
+  <rect x="681" y="63" width="244" height="120" rx="7" fill="#E7F3EF" stroke="#72A99C" stroke-width="1.2"/>
+  <text x="157" y="113" class="math" font-size="25">(ker 𝒜)<tspan baseline-shift="super" font-size="16">⊥</tspan></text>
+  <text x="157" y="146" class="small">dim = r</text>
+  <text x="803" y="113" class="math" font-size="25">Im 𝒜</text>
+  <text x="803" y="146" class="small">dim = r</text>
+  <text x="157" y="203" class="math" font-size="22" fill="#667085">⊕</text>
+  <text x="803" y="203" class="math" font-size="22" fill="#667085">⊕</text>
+  <rect x="35" y="218" width="244" height="104" rx="7" fill="#F0F2F4" stroke="#BCC5CE" stroke-width="1.2"/>
+  <rect x="681" y="218" width="244" height="104" rx="7" fill="#F0F2F4" stroke="#BCC5CE" stroke-width="1.2"/>
+  <text x="157" y="251" class="math" font-size="23">ker 𝒜</text>
+  <text x="157" y="276" class="small">dim = n − r</text>
+  <text x="157" y="302" class="math" font-size="19">𝐀𝐯 = 𝟎</text>
+  <text x="803" y="251" class="math" font-size="23">(Im 𝒜)<tspan baseline-shift="super" font-size="15">⊥</tspan></text>
+  <text x="803" y="276" class="small">dim = m − r</text>
+  <text x="803" y="302" class="math" font-size="19">𝐀ᵀ𝐮 = 𝟎</text>
+  <path d="M279 101H671" fill="none" stroke="#35618D" stroke-width="2.1" marker-end="url(#blue)"/>
+  <path d="M681 149H289" fill="none" stroke="#328276" stroke-width="2.1" marker-end="url(#teal)"/>
+  <text x="480" y="91" class="math" font-size="23" style="fill:#35618D">𝒜</text>
+  <text x="480" y="172" class="math" font-size="23" style="fill:#328276">𝒜ᵀ</text>
+  <path d="M306 237H654" stroke="#D7DFE6" stroke-width="1" stroke-dasharray="4 5"/>
+  <text x="480" y="262" class="math" font-size="19">𝒜(ker 𝒜) = {𝟎} ⊂ ℝᵐ</text>
+  <text x="480" y="296" class="math" font-size="19">𝒜ᵀ((Im 𝒜)<tspan baseline-shift="super" font-size="12">⊥</tspan>) = {𝟎} ⊂ ℝⁿ</text>
+</svg>

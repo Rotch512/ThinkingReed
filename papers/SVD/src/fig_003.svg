@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1130" height="350" viewBox="0 0 1130 350">
+  <title>Singular value decomposition transformation process</title>
+  <defs>
+    <marker id="blue" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#35618D"/></marker>
+    <marker id="teal" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#328276"/></marker>
+    <marker id="gray" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#87929E"/></marker>
+    <marker id="dark" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L8 4L0 8Z" fill="#344054"/></marker>
+    <style>
+      .head{font-family:Arial,"DejaVu Sans",sans-serif;fill:#344054;font-size:17px;font-weight:600;text-anchor:middle}
+      .math{font-family:"STIX Two Math","Cambria Math","DejaVu Sans",serif;fill:#344054;font-size:21px;text-anchor:middle}
+      .sub{font-family:"STIX Two Math","Cambria Math","DejaVu Sans",serif;fill:#667085;font-size:15px;text-anchor:middle}
+      .node{stroke-width:1.2}
+      .edge{fill:none;stroke-width:1.65;stroke-linejoin:round;stroke-linecap:round}
+      .blue{fill:#EAF1F8;stroke:#7898B7}
+      .teal{fill:#E8F3EF;stroke:#72A99C}
+      .gray{fill:#F2F4F6;stroke:#BCC5CE}
+    </style>
+  </defs>
+  <rect width="1130" height="350" fill="white"/>
+  <text x="79" y="32" class="head">Input</text>
+  <text x="270" y="32" class="head">Decomposition</text>
+  <text x="520" y="32" class="head">Scaling</text>
+  <text x="770" y="32" class="head">Direction mapping</text>
+  <text x="1051" y="32" class="head">Superposition</text>
+  <text x="270" y="53" class="sub">cᵢ = 𝐯ᵢᵀ𝐱</text>
+  <text x="520" y="53" class="sub">σᵢ</text>
+  <text x="770" y="53" class="sub">𝐯ᵢ → 𝐮ᵢ</text>
+  <rect x="15" y="155" width="128" height="70" rx="9" fill="#F6F8FA" stroke="#98A2B3" stroke-width="1.4"/>
+  <text x="79" y="182" class="math" font-size="24">𝐱</text>
+  <text x="79" y="205" class="sub">𝐱 ∈ ℝⁿ</text>
+  <rect x="987" y="155" width="128" height="70" rx="9" fill="#F6F8FA" stroke="#98A2B3" stroke-width="1.4"/>
+  <text x="1051" y="182" class="math" font-size="24">𝐀𝐱</text>
+  <text x="1051" y="205" class="sub">𝐀𝐱 ∈ ℝᵐ</text>
+  <path class="edge" d="M143 190H165V105M165 190V302" stroke="#98A2B3"/>
+  <path class="edge" d="M165 105H187" stroke="#35618D" marker-end="url(#blue)"/>
+  <path class="edge" d="M165 218H187" stroke="#328276" marker-end="url(#teal)"/>
+  <path class="edge" d="M165 302H187" stroke="#87929E" marker-end="url(#gray)"/>
+  <rect class="node blue" x="195" y="77" width="150" height="56" rx="7"/>
+  <rect class="node teal" x="195" y="190" width="150" height="56" rx="7"/>
+  <rect class="node gray" x="195" y="274" width="150" height="56" rx="7"/>
+  <text x="270" y="112" class="math" style="fill:#35618D">c₁𝐯₁</text>
+  <text x="270" y="225" class="math" style="fill:#328276">cᵣ𝐯ᵣ</text>
+  <text x="270" y="297" class="math" style="fill:#667085">cᵢ𝐯ᵢ</text>
+  <text x="270" y="316" class="sub">r &lt; i ≤ n</text>
+  <rect class="node blue" x="430" y="77" width="180" height="56" rx="7"/>
+  <rect class="node teal" x="430" y="190" width="180" height="56" rx="7"/>
+  <rect class="node gray" x="430" y="274" width="180" height="56" rx="7"/>
+  <text x="520" y="112" class="math" style="fill:#35618D">σ₁c₁𝐯₁</text>
+  <text x="520" y="225" class="math" style="fill:#328276">σᵣcᵣ𝐯ᵣ</text>
+  <text x="520" y="309" class="math" style="fill:#667085">𝟎</text>
+  <rect class="node blue" x="680" y="77" width="180" height="56" rx="7"/>
+  <rect class="node teal" x="680" y="190" width="180" height="56" rx="7"/>
+  <rect class="node gray" x="680" y="274" width="180" height="56" rx="7"/>
+  <text x="770" y="112" class="math" style="fill:#35618D">σ₁c₁𝐮₁</text>
+  <text x="770" y="225" class="math" style="fill:#328276">σᵣcᵣ𝐮ᵣ</text>
+  <text x="770" y="309" class="math" style="fill:#667085">𝟎 ∈ ℝᵐ</text>
+  <g class="math" style="fill:#98A2B3;font-size:25px">
+    <text x="270" y="169">⋮</text>
+    <text x="520" y="169">⋮</text>
+    <text x="770" y="169">⋮</text>
+  </g>
+  <g class="edge">
+    <path d="M345 105H422M610 105H672M860 105H929" stroke="#35618D" marker-end="url(#blue)"/>
+    <path d="M345 218H422M610 218H672M860 218H929" stroke="#328276" marker-end="url(#teal)"/>
+    <path d="M345 302H422M610 302H672M860 302H929" stroke="#87929E" stroke-dasharray="5 4" marker-end="url(#gray)"/>
+    <path d="M937 105V302M937 190H979" stroke="#344054" marker-end="url(#dark)"/>
+  </g>
+  <circle cx="937" cy="105" r="3.5" fill="#35618D"/>
+  <circle cx="937" cy="218" r="3.5" fill="#328276"/>
+  <circle cx="937" cy="302" r="3.5" fill="#87929E"/>
+  <circle cx="937" cy="190" r="11" fill="white" stroke="#344054" stroke-width="1.2"/>
+  <text x="937" y="195" class="math" font-size="17">+</text>
+</svg>
