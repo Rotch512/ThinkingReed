@@ -25,51 +25,76 @@ md.renderer.rules.image=(function(render){
     tokens[i].attrSet('loading','lazy')
     tokens[i].attrSet('decoding','async')
     const image=render(tokens,i,options,env,renderer)
-    const alt=md.utils.escapeHtml(tokens[i].attrGet('alt')||'')
+    const alt=protectText(tokens[i].attrGet('alt')||'')
     env.figure=(env.figure||0)+1
     return '<span class="paper-figure" role="figure">'+image+'<span class="figure-label"><span>图 '+env.figure+'</span>'+(alt?'　'+alt:'')+'</span></span>'
   }
 })(md.renderer.rules.image)
-// Keep closing punctuation with the inline object. A word joiner alone
-// does not reliably bind an inline-block (e.g. the last KaTeX base).
-const closing=/^[，。；：！？、）》〉】〕］｝」』”’…),.;:!?\]]+/u
+// One classification for every inline boundary. Unicode P covers opening,
+// closing and other punctuation, including fullwidth and halfwidth forms.
+const graphemes=new Intl.Segmenter('zh',{granularity:'grapheme'})
+function punctuation(char){
+  if(!char||/[\u20e3]/u.test(char))return null
+  if(/^[\p{Ps}\p{Pi}]/u.test(char))return 'open'
+  if(/^[\p{P}℃℉°′″‴‵‶‷]/u.test(char))return 'bound'
+  return null
+}
+function segments(text){
+  return Array.from(graphemes.segment(text),g=>g.segment)
+}
+const escapeText=md.utils.escapeHtml
+function protectText(text){
+  const parts=segments(text)
+  let out='',start=0
+  for(let i=1;i<parts.length;i++){
+    if(!punctuation(parts[i]))continue
+    let left=i-1
+    while(left>start&&/^\s+$/u.test(parts[left]))left--
+    let end=i+1
+    // Keep consecutive marks together. Opening marks also need a successor.
+    while(end<parts.length&&(punctuation(parts[end])||punctuation(parts[end-1])==='open'))end++
+    out+=escapeText(parts.slice(start,left).join(''))
+    out+='<span class="punct-text">'+escapeText(parts.slice(left,end).join(''))+'</span>'
+    start=end
+    i=end
+  }
+  return out+escapeText(parts.slice(start).join(''))
+}
 md.core.ruler.push('punctuation',state=>{
-  for(const {children} of state.tokens){
-    if(!children)continue
-    for(let i=0;i<children.length;i++){
-      const t=children[i]
+  for(const {children:a} of state.tokens){
+    if(!a)continue
+    for(let i=1;i<a.length;i++){
+      const t=a[i]
       if(t.type!=='text')continue
-      t.content=t.content.replace(/(\S)[ \t　]+(?=[，。；：！？、）》〉】〕］｝」』”’…])/gu,'$1')
-      const mark=t.content.trimStart().match(closing)?.[0]
-      if(!i||!mark)continue
+      const value=t.content.trimStart()
+      if(!punctuation(value))continue
       let j=i-1
-      // Markdown may insert empty text tokens around **...** and links.
-      while(j>=0&&(children[j].nesting===-1||children[j].type==='softbreak'||
-        children[j].type==='text'&&!children[j].content.trim()))j--
-      if(j<0||children[j].type==='hardbreak'||children[j].nesting===1)continue
-      const prev=children[j]
-      if(mark.charCodeAt(0)<128&&(i-j>1||/^\s/.test(t.content)))continue
-      for(let k=j+1;k<i;k++){
-        if(children[k].type==='softbreak')children[k].hidden=true
-        if(children[k].type==='text')children[k].content=''
+      while(j>=0&&(a[j].nesting===-1||a[j].type==='softbreak'||
+        a[j].type==='text'&&!a[j].content.trim()))j--
+      const prev=a[j]
+      if(!prev)continue
+      if(prev.nesting===1){
+        t.meta={...t.meta,joinLeft:true}
+        continue
       }
-      t.content=t.content.trimStart()
-      if(prev.type==='text')prev.content=prev.content.trimEnd()
-      if(prev.type.startsWith('math_inline')||prev.type==='code_inline'){
-        prev.meta={...prev.meta,trailingMark:mark}
-        t.meta={...t.meta,skipMark:mark.length}
+      if(!(prev.type==='text'||prev.type.startsWith('math_inline')||prev.type==='code_inline'))continue
+      let mark=''
+      for(const c of segments(value)){
+        if(!punctuation(c))break
+        mark+=c
       }
+      if(!mark)continue
+      for(let k=j+1;k<i;k++)if(a[k].type==='softbreak'||a[k].type==='text')a[k].hidden=true
+      prev.meta={...prev.meta,trailingMark:t.content.slice(0,t.content.length-value.length)+mark}
+      t.meta={...t.meta,skipMark:t.content.length-value.length+mark.length}
     }
   }
 })
 const renderBreak=md.renderer.rules.softbreak
 md.renderer.rules.softbreak=(tokens,i,...args)=>tokens[i].hidden?'':renderBreak(tokens,i,...args)
-const renderText=md.renderer.rules.text
-md.renderer.rules.text=(tokens,i,...args)=>{
-  const text=renderText(tokens,i,...args).slice(tokens[i].meta?.skipMark||0)
-    .replace(/……|——/g,pair=>pair[0]+'\u2060'+pair[1])
-    .replace(/([\p{Script=Han}\p{N}])([）》〉】〕］｝」』”’)][，。；：！？、）》〉】〕］｝」』”’)]*)/gu,'<span class="punct-group">$1$2</span>')
-  return i&&closing.test(text)?'\u2060'+text:text
+md.renderer.rules.text=(tokens,i)=>{
+  const t=tokens[i]
+  return t.hidden?'':(t.meta?.joinLeft?'\u2060':'')+protectText(t.content.slice(t.meta?.skipMark||0)+(t.meta?.trailingMark||''))
 }
 for(const name of Object.keys(md.renderer.rules).filter(n=>n.startsWith('math_inline')||n==='code_inline')){
   const render=md.renderer.rules[name]
@@ -77,7 +102,7 @@ for(const name of Object.keys(md.renderer.rules).filter(n=>n.startsWith('math_in
     const html=render(tokens,i,...args)
     const mark=tokens[i].meta?.trailingMark
     if(!mark)return html
-    return '<span class="punct-group">'+html+'<span class="end-mark">'+mark+'</span></span>'
+    return '<span class="punct-group">'+html+'<span class="end-mark">'+escapeText(mark)+'</span></span>'
   }
 }
 // Allow display math immediately after a paragraph, without rewriting fenced code.
