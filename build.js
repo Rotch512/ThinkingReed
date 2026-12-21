@@ -129,11 +129,11 @@ function home(posts,cards,settings={}){
 }
 function copyright(p){
   const info=require('./manager').licenses.get(p.license)
-  const link=info.url?`<a rel="license" href="${info.url}">${e(p.license)}</a>`:'保留所有权利'
+  const link=`<a rel="license" href="${info.url}">${e(p.license)}</a>`
   return `<footer class="copyright"><strong>版权声明</strong>
     <p>© ${p.published?e(p.published.slice(0,4))+' ':''}${e(p.author)} · ${link}</p>
     <p>${e(info.rules)}</p>
-    <p>本文所涉及的第三方素材，其版权归原权利人所有。</p></footer>`
+    <p>原创代码采用 <a href="code-license.html">MITNC-1.0</a>。第三方素材遵循各自许可。</p></footer>`
 }
 function tagUrl(tag){
   return 'tag-'+require('crypto').createHash('sha256').update(tag).digest('hex').slice(0,20)+'.html'
@@ -204,6 +204,9 @@ ${toc?.length?'<details class="mobile"><summary>文章目录</summary>'+director
 <script src="search.js"></script><script src="ui.js"></script>${beacon}</body></html>`)
   }
   cards=columns(posts,page,site.pagination)
+  const terms=require('markdown-it')()
+  page('content-license.html','内容许可','<article>'+terms.render(fs.readFileSync('CONTENT-LICENSE.md','utf8').replace('](LICENSE)','](code-license.html)'))+'</article>')
+  page('code-license.html','代码许可','<article lang="en"><pre style="white-space:pre-wrap;overflow-wrap:anywhere">'+e(fs.readFileSync('LICENSE','utf8'))+'</pre></article>')
   const notes=require('markdown-it')({html:false,breaks:true})
   page('versions.html','更新日志',[...history].reverse().map(({version,date,notes:text})=>
     '<section class="release-entry"><h2>v'+version+'</h2><time>'+date+'</time>'+notes.render(text)+'</section>').join(''))

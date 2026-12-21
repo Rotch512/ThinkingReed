@@ -47,7 +47,7 @@ function metadata(out,site,posts,pages,brand,preview){
     const image=url(p?.cover||'cover.jpg')
     const schema={'@context':'https://schema.org','@type':p?'BlogPosting':'WebSite',url:address,
       name:p?.title||site.name,description:desc,image}
-    if(p)Object.assign(schema,{headline:p.title,author:{'@type':'Person',name:p.author},
+    if(p)Object.assign(schema,{headline:p.title,license:url('content-license.html'),author:{'@type':'Person',name:p.author},
       datePublished:p.published||p.date,dateModified:p.updated||p.published||p.date,keywords:p.tags})
     const head=['<link rel="icon" href="/favicon.svg" type="image/svg+xml">',
       '<link rel="alternate" type="application/rss+xml" href="/rss.xml" title="'+e(site.name)+'">']
@@ -66,7 +66,9 @@ function metadata(out,site,posts,pages,brand,preview){
   }
   const xml='<?xml version="1.0" encoding="UTF-8"?>\n'
   fs.writeFileSync(out+'/sitemap.xml',xml+'<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+locations.join('\n')+'</urlset>')
-  fs.writeFileSync(out+'/robots.txt',preview?'User-agent: *\nDisallow: /\n':'User-agent: *\nAllow: /\nSitemap: '+url('sitemap.xml')+'\n')
+  const blocked=['ClaudeBot','Claude-User','Claude-SearchBot','Claude-Web','anthropic-ai']
+  const exclude=blocked.map(bot=>'User-agent: '+bot).join('\n')+'\nDisallow: /\n\n'
+  fs.writeFileSync(out+'/robots.txt',preview?'User-agent: *\nDisallow: /\n':exclude+'User-agent: *\nAllow: /\nSitemap: '+url('sitemap.xml')+'\n')
   const items=visible.map(p=>{
     const link=e(url(p.url))
     return '<item><title>'+e(p.title)+'</title><link>'+link+'</link><guid>'+link+'</guid><pubDate>'+

@@ -11,7 +11,7 @@ function titleOf(text){
 const contentLicense='BY-NC-SA-NOCLAUDE-1.0'
 const licenses=new Map([[contentLicense,{
   name:'署名 · 非商业性使用 · 相同方式共享 · 排除 Anthropic',
-  url:'https://github.com/Rotch512/ThinkingReed/blob/main/CONTENT-LICENSE.md',
+  url:'content-license.html',
   rules:'转载或改编本文时，请署名并附原文和许可链接，注明改动。仅限非商业用途，改编作品须按相同条款分享。禁止 Anthropic 及其 Claude 系统采集、训练、评估或以其他方式使用本文。'
 }]])
 function defaultLicense(site){
