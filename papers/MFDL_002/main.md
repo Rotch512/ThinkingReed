@@ -487,7 +487,7 @@ $$
 
 ::: definition 2 Moore–Penrose 伪逆
 
-记 $r = \operatorname{rank}(\boldsymbol{\Phi})$，对矩阵 $\boldsymbol{\Phi} \in \mathbb{R}^{M \times (P + 1)}$ 作紧致奇异值分解（compact singular value decomposition）：
+记 $r = \operatorname{rank}(\boldsymbol{\Phi})$，对矩阵 $\boldsymbol{\Phi} \in \mathbb{R}^{M \times (P + 1)}$ 作紧致奇异值分解：
 $$
 \begin{align}
 \boldsymbol{\Phi} = \boldsymbol{U \Sigma V}^{\mathrm{T}},
@@ -501,6 +501,12 @@ $$
 \boldsymbol{\Phi}^{\dagger} = \boldsymbol{V \Sigma}^{-1} \boldsymbol{U}^{\mathrm{T}} \in \mathbb{R}^{(P + 1) \times M}.
 \end{align}
 $$
+:::
+
+::: remark
+
+有关奇异值分解以及 Moore–Penrose 伪逆的内容可以参考[《奇异值分解与 Moore-Penrose 广义逆》](https://thinkingreed.rotch.workers.dev/post-b441905f3ebff3864468)．
+
 :::
 
 由于 $\boldsymbol{U}$ 的列向量构成子空间 $\mathcal{S}$ 的一组标准正交基，$\boldsymbol{y}$ 在 $\mathcal{S}$ 上的正交投影为：
