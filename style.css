@@ -74,6 +74,7 @@ details{padding:16px 20px;background:var(--soft)}
 summary{cursor:pointer}
 details a,dialog a:not([hidden]){display:block;padding:6px 0}
 table{display:block;overflow-x:auto}
+article table{width:fit-content;max-width:100%;margin-inline:auto}
 table{border-collapse:collapse}
 td,th{border:1px solid var(--line);padding:10px}
 article .katex{font-size:1.07em}
